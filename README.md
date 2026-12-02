@@ -1,5 +1,7 @@
 # InTandem demo
 
+[Open the live demo](https://lijo201.github.io/intandem-demo/)
+
 A static demo for the Group 4 booking escrow and recurring payment channel. The page sends wallet requests through MetaMask to the Anvil node on the presentation laptop.
 
 ## Open locally
