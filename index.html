@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="InTandem’s live wallet and payment contract demo on Anvil.">
+  <title>InTandem | Payments Demo</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a href="./" class="brand" aria-label="InTandem home"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>InTandem<span class="brand-dot">.</span></a>
+      <div class="header-actions"><span class="network" id="network">Anvil Local</span><button type="button" class="primary" data-action="connect" id="connect">Connect MetaMask</button></div>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Freelancer payments</h1>
+      <p>Demo a one-time escrow payment or settle a recurring payment channel on your local test network.</p>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite">Connect MetaMask to use the demo.</div>
+
+    <section class="wallet" aria-label="Demo accounts">
+      <div><span class="metric-label">Connected wallet</span><strong id="active">Disconnected</strong><span id="active-address" class="detail">MetaMask</span></div>
+      <div><span class="metric-label">Client balance</span><strong id="client-balance">—</strong><span class="detail">Mock USDC</span></div>
+      <div><span class="metric-label">Freelancer balance</span><strong id="freelancer-balance">—</strong><span class="detail">Mock USDC</span></div>
+    </section>
+
+    <details class="setup">
+      <summary>Wallet and contracts</summary>
+      <div class="setup-body">
+        <p>Connect both demo accounts to this site in MetaMask. Switch the active account there as you move between Client and Freelancer.</p>
+        <div class="fields setup-fields">
+          <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
+          <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
+          <label>MockUSDC<input id="token" autocomplete="off" spellcheck="false"></label>
+          <label>Booking escrow<input id="escrow" autocomplete="off" spellcheck="false"></label>
+          <label>Test escrow<input id="testEscrow" autocomplete="off" spellcheck="false"></label>
+          <label>Payment channel<input id="channel" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <div class="actions"><button data-action="save">Use these addresses</button><button data-action="deploy" class="primary">Deploy demo contracts</button><button data-action="sendEth">Send 0.01 test ETH</button></div>
+        <p id="setup-status" class="detail">Deploy with the Client wallet or enter addresses from Remix.</p>
+      </div>
+    </details>
+
+    <section class="workbench" aria-label="Payment demos">
+      <div class="tabs" role="tablist" aria-label="Payment type">
+        <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single Payment</button>
+        <button class="tab" type="button" role="tab" id="channel-tab" aria-selected="false" aria-controls="channel-panel" tabindex="-1">Recurring Payment</button>
+      </div>
+
+      <section id="booking-panel" role="tabpanel" aria-labelledby="booking-tab">
+        <div class="panel-heading"><div><h2>Booking escrow</h2><p>Hold a payment until work is approved, claimed, or refunded.</p></div><span id="booking-status" class="tag">No booking loaded</span></div>
+        <div class="fields row">
+          <label>Escrow<select id="escrow-type"><option value="escrow">Standard · 7-day review</option><option value="testEscrow">Test · 10-second review</option></select></label>
+          <label>Amount (mUSDC)<input id="booking-amount" inputmode="decimal" value="100"></label>
+          <label>Work deadline (seconds)<input id="booking-duration" type="number" min="1" step="1" value="3600"></label>
+        </div>
+        <div class="actions"><button data-action="fund" class="primary">Fund booking</button></div>
+        <div class="record">
+          <div class="record-header"><label>Booking ID<input id="booking-id" type="number" min="1" step="1" value="1"></label><button data-action="loadBooking">Load booking</button></div>
+          <p id="booking-detail" class="detail">Booking details will appear here.</p>
+          <label>Work hash<input id="work-hash" autocomplete="off" spellcheck="false" value="0x0000000000000000000000000000000000000000000000000000000000000001"></label>
+          <div class="actions"><button data-action="submitWork">Submit work</button><button data-action="approveWork">Approve &amp; release</button><button data-action="claimPayment">Claim after review</button><button data-action="refundClient">Refund missed deadline</button></div>
+        </div>
+      </section>
+
+      <section id="channel-panel" role="tabpanel" aria-labelledby="channel-tab" hidden>
+        <div class="panel-heading"><div><h2>Payment channel</h2><p>Authorize payments off-chain and settle the signed total on-chain.</p></div><span id="channel-status" class="tag">No channel loaded</span></div>
+        <div class="fields row">
+          <label>Deposit (mUSDC)<input id="channel-deposit" inputmode="decimal" value="100"></label>
+          <label>Channel expiry (seconds)<input id="channel-duration" type="number" min="1" step="1" value="3600"></label>
+        </div>
+        <div class="actions"><button data-action="openChannel" class="primary">Open channel</button></div>
+        <div class="record">
+          <div class="record-header"><label>Channel ID<input id="channel-id" type="number" min="1" step="1" value="1"></label><button data-action="loadChannel">Load channel</button></div>
+          <p id="channel-detail" class="detail">Channel details will appear here.</p>
+          <label>Cumulative payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60"></label>
+          <p class="detail" id="authorization" aria-live="polite">No off-chain authorization saved for this channel.</p>
+          <div class="actions"><button data-action="sign">Sign authorization</button><button data-action="settle">Settle signed payment</button><button data-action="refundChannel">Refund expired channel</button></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="activity" aria-labelledby="activity-title">
+      <div class="panel-heading"><div><h2 id="activity-title">Activity</h2><p>Wallet signatures and confirmed transactions.</p></div><button data-action="refresh">Refresh balances</button></div>
+      <div id="activity-log" aria-live="polite"><p class="detail empty">Your actions will appear here.</p></div>
+    </section>
+  </main>
+  <footer>InTandem <span>Local demo · Mock USDC</span></footer>
+</body>
+</html>
