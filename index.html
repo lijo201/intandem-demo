@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=0a943be4baaa">
-  <script type="module" src="./app.js?v=6d433ad667e1"></script>
+  <link rel="stylesheet" href="./styles.css?v=572ea3c4d871">
+  <script type="module" src="./app.js?v=066aef8e20d6"></script>
 </head>
 <body>
   <header class="topbar">
@@ -135,7 +135,13 @@
               <label>Channel ID<input id="channel-id" type="number" min="1" step="1" placeholder="1" required></label>
               <button type="submit" data-action="loadChannel">Load channel</button>
             </form>
-            <p class="authorization" id="authorization" aria-live="polite" hidden></p>
+            <section class="authorization" id="authorization" aria-labelledby="authorization-title" hidden>
+              <div class="authorization-heading">
+                <h4 id="authorization-title">Signed authorizations</h4>
+                <span>Cumulative totals</span>
+              </div>
+              <ol id="authorization-list" aria-label="Newest authorization first" aria-live="polite" role="list"></ol>
+            </section>
             <div class="record-actions" data-profile="client">
               <form class="action-row submit-row" data-submit="sign">
                 <p id="sign-hint"></p>

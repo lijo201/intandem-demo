@@ -38,6 +38,7 @@ let network = "";
 let busy = false;
 let bookingRecord;
 let channelRecord;
+let renderedAuthorization;
 let blockTimestamp = 0n;
 let clockReadAt = 0;
 
@@ -436,10 +437,26 @@ function authKey(id) {
   return [chainId, configs.channel?.toLowerCase(), id].join(":");
 }
 
+function channelAuthorizations(saved, client) {
+  if (!sameAddress(saved?.client, client)) return [];
+  return saved.history ?? [saved];
+}
+
 function currentAuthorization() {
   if (!channelRecord) return;
-  const auth = signatures[authKey(channelRecord.id)];
-  if (auth && sameAddress(auth.client, channelRecord.client)) return auth;
+  return channelAuthorizations(signatures[authKey(channelRecord.id)], channelRecord.client).at(-1);
+}
+
+async function saveAuthorization(key, authorization) {
+  const save = () => {
+    const stored = load(signatureKey);
+    const history = channelAuthorizations(stored[key], authorization.client);
+    const next = { ...stored, [key]: { ...authorization, history: [...history, authorization] } };
+    localStorage.setItem(signatureKey, JSON.stringify(next));
+    signatures = next;
+  };
+  if (navigator.locks) await navigator.locks.request(signatureKey, save);
+  else save();
 }
 
 async function loadChannel() {
@@ -491,8 +508,7 @@ async function signAuthorization() {
   notice("Sign the off-chain payment authorization in MetaMask.");
   const signature = await request("personal_sign", ["0x" + hash, signer]);
   await verifyAuthorization(address, id, amount, signature);
-  signatures[authKey(id)] = { amount: amount.toString(), signature, client: signer };
-  localStorage.setItem(signatureKey, JSON.stringify(signatures));
+  await saveAuthorization(authKey(id), { amount: amount.toString(), signature, client: signer, signedAt: Date.now() });
   addActivity("Sign authorization", "Client authorized a cumulative " + formatToken(amount) + " mUSDC for channel #" + id, "Off-chain");
   renderChannel();
   notice("Client signature verified. Switch to Freelancer to settle.", "success");
@@ -501,7 +517,7 @@ async function signAuthorization() {
 async function settleChannel() {
   requireRole("freelancer");
   const id = currentChannel();
-  const auth = signatures[authKey(id)];
+  const auth = channelRecord?.id === id && currentAuthorization();
   if (!auth) throw new Error("Sign a Client authorization for this channel first.");
   await verifyAuthorization(requireContract("channel"), id, auth.amount, auth.signature);
   await invoke("channel", "closeChannel(uint256,uint256,bytes)", [id, auth.amount, auth.signature],
@@ -576,6 +592,35 @@ function recordAction(action, role, record, available, hint) {
   setText(action + "-hint", hint);
 }
 
+function renderAuthorizationHistory(record, latest) {
+  const list = $("authorization-list");
+  $("authorization").hidden = !latest;
+  if (!latest || latest === renderedAuthorization) return;
+  renderedAuthorization = latest;
+  if (!list) {
+    setText("authorization", "Signed authorization · " + formatToken(latest.amount) + " mUSDC");
+    return;
+  }
+  const history = channelAuthorizations(signatures[authKey(record.id)], record.client).slice().reverse();
+  const rows = history.map((authorization, index) => {
+    const row = document.createElement("li");
+    const when = document.createElement("span");
+    when.textContent = authorization.signedAt ? dateLabel(Math.floor(authorization.signedAt / 1000)) : "Previously saved";
+    const amount = document.createElement("strong");
+    amount.textContent = formatToken(authorization.amount) + " mUSDC";
+    row.append(when);
+    if (index === 0) {
+      const badge = document.createElement("span");
+      badge.className = "tag authorization-latest";
+      badge.textContent = "Latest";
+      row.append(badge);
+    }
+    row.append(amount);
+    return row;
+  });
+  list.replaceChildren(...rows);
+}
+
 function renderBooking() {
   const record = bookingRecord;
   const status = record?.status;
@@ -625,8 +670,7 @@ function renderChannel() {
       : "Load the Client’s channel to settle a signed payment.");
   }
   stateTag("channel-status", status ?? "No channel loaded");
-  $("authorization").hidden = !open || !auth;
-  if (auth) setText("authorization", "Signed authorization · " + formatToken(auth.amount) + " mUSDC");
+  renderAuthorizationHistory(record, auth);
   recordAction("sign", "client", record, open && !expired,
     open && !expired ? "Sign the total owed so far. The Freelancer settles it on-chain."
       : "Available while the channel is open and unexpired.");
@@ -769,6 +813,11 @@ for (const link of document.querySelectorAll(".setup-link")) {
 fillConfigFields();
 selectProfile("client");
 renderWallet();
+window.addEventListener("storage", (event) => {
+  if (event.key !== signatureKey && event.key !== null) return;
+  signatures = load(signatureKey);
+  renderChannel();
+});
 window.setInterval(() => {
   if (busy) return;
   if (bookingRecord) renderBooking();
