@@ -23,14 +23,10 @@
 
   <main>
     <section class="hero" aria-labelledby="workspace-title">
-      <div>
-        <h1 id="workspace-title">Client workspace</h1>
-        <p id="workspace-description">Start a booking, review submitted work, and release or refund payments.</p>
-      </div>
+      <h1 id="workspace-title">Client workspace</h1>
       <div class="hero-balance">
         <span id="hero-balance-label">Client balance</span>
-        <strong id="hero-balance">—</strong>
-        <span>Mock USDC</span>
+        <p class="balance-value"><strong id="hero-balance">—</strong><span>Mock USDC</span></p>
       </div>
     </section>
 
@@ -38,6 +34,10 @@
 
     <div class="dashboard">
       <section class="workbench" aria-label="Payment demos">
+        <div class="workspace-intro">
+          <p id="workspace-description">Start a booking, review submitted work, and release or refund payments.</p>
+          <a class="wallet-jump" href="#demo-wallets">Go to demo wallets</a>
+        </div>
         <div class="tabs" role="tablist" aria-label="Payment type">
           <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single payment</button>
           <button class="tab" type="button" role="tab" id="channel-tab" aria-selected="false" aria-controls="channel-panel" tabindex="-1">Recurring payment</button>
@@ -148,7 +148,7 @@
       </section>
 
       <aside class="sidebar" aria-label="Wallet and activity">
-        <section class="side-card wallet" aria-labelledby="wallet-title">
+        <section class="side-card wallet" id="demo-wallets" data-ready="false" aria-labelledby="wallet-title" tabindex="-1">
           <div class="side-heading"><h2 id="wallet-title">Demo wallets</h2><span class="connection" id="connection">Disconnected</span></div>
           <div class="wallet-row">
             <span class="avatar avatar-client" aria-hidden="true">C</span>
