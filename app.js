@@ -24,9 +24,22 @@ const deploymentNames = {
 const provider = window.ethereum?.providers?.find((candidate) => candidate.isMetaMask) ?? window.ethereum;
 let configs = { ...defaults, ...load(configKey) };
 let signatures = load(signatureKey);
-let account = "";
+const roleNames = { client: "Client", freelancer: "Freelancer" };
+const descriptions = {
+  client: "Start a booking, review submitted work, and release or refund payments.",
+  freelancer: "Submit work, claim an escrow payment, or settle a signed payment."
+};
+const actionButtons = Object.fromEntries(Array.from(document.querySelectorAll("[data-action]"),
+  (button) => [button.dataset.action, button]));
+const profileButtons = document.querySelectorAll(".profile");
+let profile = "client";
+let accounts = [];
 let network = "";
 let busy = false;
+let bookingRecord;
+let channelRecord;
+let blockTimestamp = 0n;
+let clockReadAt = 0;
 
 function load(key) {
   try { return JSON.parse(localStorage.getItem(key) || "{}") ?? {}; }
@@ -46,6 +59,7 @@ function fillConfigFields() {
 function notice(message, tone = "") {
   $("notice").textContent = message;
   $("notice").dataset.tone = tone;
+  $("notice").hidden = !message;
 }
 
 function addActivity(title, detail, badge, receipt) {
@@ -66,9 +80,9 @@ function addActivity(title, detail, badge, receipt) {
     const hash = document.createElement("p");
     hash.textContent = receipt.transactionHash;
     link.append(summary, hash);
-    description.append(link);
+    info.append(link);
   }
-  info.append(heading, description);
+  info.prepend(heading, description);
   const tag = document.createElement("span");
   tag.textContent = badge;
   tag.className = "detail";
@@ -82,31 +96,45 @@ function request(method, params = []) {
 }
 
 function requireNetwork() {
-  if (!account) throw new Error("Connect MetaMask first.");
+  if (!accounts.length) throw new Error("Connect MetaMask first.");
   if (network !== chainId) throw new Error("Select Anvil Local (chain 31337) in MetaMask.");
+}
+
+function hasRole(role) {
+  return accounts.some((address) => sameAddress(address, configs[role]));
 }
 
 function requireRole(role) {
   requireNetwork();
-  if (!sameAddress(account, configs[role])) {
-    throw new Error("Switch to the " + (role === "client" ? "Client" : "Freelancer") + " wallet in MetaMask.");
+  if (!hasRole(role)) {
+    throw new Error("Connect the " + roleNames[role] + " demo wallet in MetaMask.");
   }
+  return configs[role];
 }
 
 function requireContract(key) {
   const address = configs[key];
-  if (!isAddress(address)) throw new Error("Deploy " + deploymentNames[key] + " or enter its address in Wallet and contracts.");
+  if (!isAddress(address)) throw new Error("Deploy " + deploymentNames[key] + " or enter its address in Wallet and contract setup.");
   return address;
 }
 
 function renderWallet() {
-  const role = sameAddress(account, configs.client) ? "Client"
-    : sameAddress(account, configs.freelancer) ? "Freelancer"
-    : account ? "Connected account" : "Disconnected";
-  $("active").textContent = role;
-  $("active-address").textContent = account ? short(account) : "MetaMask";
-  $("network").textContent = account && network !== chainId ? "Switch to Anvil" : "Anvil Local";
-  $("connect").textContent = account && network === chainId ? "Manage wallet" : "Connect MetaMask";
+  const wrongNetwork = accounts.length > 0 && network !== chainId;
+  const bothConnected = hasRole("client") && hasRole("freelancer");
+  $("network").textContent = wrongNetwork ? "Switch to Anvil" : "Anvil Local";
+  $("network").dataset.tone = wrongNetwork ? "warning" : "";
+  $("connection").textContent = wrongNetwork ? "Wrong network"
+    : bothConnected ? "Connected" : accounts.length ? "Accounts needed" : "Disconnected";
+  $("connection").dataset.tone = bothConnected && !wrongNetwork ? "success" : "";
+  $("connect").textContent = wrongNetwork ? "Switch to Anvil" : accounts.length ? "Manage MetaMask accounts" : "Connect MetaMask";
+  document.querySelector(".wallet").dataset.ready = bothConnected && !wrongNetwork;
+  for (const role of Object.keys(roleNames)) {
+    $(role + "-wallet").textContent = hasRole(role) ? short(configs[role]) : "Not connected";
+  }
+  $("wallet-hint").textContent = wrongNetwork ? "Use Anvil Local (chain 31337)."
+    : bothConnected ? "Each profile uses its own Anvil account."
+    : "Connect both demo accounts in MetaMask. Use the profile circles to switch between them.";
+  renderControls();
 }
 
 function short(value) {
@@ -114,10 +142,14 @@ function short(value) {
 }
 
 async function refreshWallet() {
-  [network, account] = await Promise.all([
-    request("eth_chainId"),
-    request("eth_accounts").then((accounts) => accounts[0] ?? "")
-  ]);
+  const [nextNetwork, nextAccounts] = await Promise.all([request("eth_chainId"), request("eth_accounts")]);
+  if (nextNetwork !== network && network) {
+    blockTimestamp = 0n;
+    resetBooking();
+    resetChannel();
+  }
+  network = nextNetwork;
+  accounts = nextAccounts;
   renderWallet();
 }
 
@@ -138,45 +170,52 @@ async function switchNetwork() {
 }
 
 async function connect() {
-  const accounts = await request("eth_accounts");
-  if (accounts.length && network === chainId) {
+  const connected = await request("eth_accounts");
+  if (connected.length && network === chainId) {
     await request("wallet_requestPermissions", [{ eth_accounts: {} }]);
-  } else {
+  } else if (!connected.length) {
     await request("eth_requestAccounts");
   }
   await switchNetwork();
   await refreshWallet();
-  await refreshBalances();
-  notice("MetaMask is connected to Anvil Local.", "success");
+  if (hasRole("client") && hasRole("freelancer")) {
+    notice("Both demo wallets are connected. Switch roles with the profile circles.", "success");
+  } else {
+    notice("Open Manage MetaMask accounts and give this site access to both demo wallets.");
+  }
 }
 
 async function refreshBalances() {
-  if (!provider || !account || network !== chainId || !isAddress(configs.token)) {
-    $("client-balance").textContent = "—";
-    $("freelancer-balance").textContent = "—";
+  if (!accounts.length || network !== chainId || !isAddress(configs.token)) {
+    showBalances("—", "—");
     return;
   }
-  const token = configs.token;
+  const current = configs;
   const balance = async (role) => {
-    const [value] = await readWords(request, token, "MockUSDC", "balanceOf(address)", [configs[role]]);
-    return formatToken(uint(value)) + " mUSDC";
+    const [value] = await readWords(request, current.token, "MockUSDC", "balanceOf(address)", [current[role]]);
+    return formatToken(uint(value));
   };
   const [client, freelancer] = await Promise.all([balance("client"), balance("freelancer")]);
-  if (token === configs.token && network === chainId && account) {
-    $("client-balance").textContent = client;
-    $("freelancer-balance").textContent = freelancer;
+  if (current === configs && network === chainId && accounts.length) {
+    showBalances(client, freelancer);
   }
+}
+
+function showBalances(client, freelancer) {
+  $("client-balance").textContent = client;
+  $("freelancer-balance").textContent = freelancer;
+  $("hero-balance").textContent = $(profile + "-balance").textContent;
 }
 
 async function refreshVisuals() {
   try {
     await refreshBalances();
-    $("setup-status").textContent = configs.token && configs.escrow && configs.testEscrow && configs.channel
-      ? "Four contract addresses are configured." : "Deploy with the Client wallet or enter addresses from Remix.";
+    $("setup-status").textContent = accounts.length && network === chainId &&
+        configs.token && configs.escrow && configs.testEscrow && configs.channel
+      ? "Contracts configured" : "Deploy or enter demo contract addresses";
   } catch {
-    $("client-balance").textContent = "—";
-    $("freelancer-balance").textContent = "—";
-    $("setup-status").textContent = "The configured MockUSDC is unavailable. Check the address or deploy on this Anvil session.";
+    showBalances("—", "—");
+    $("setup-status").textContent = "Deploy contracts on this Anvil session";
   }
 }
 
@@ -217,10 +256,10 @@ async function saveAddresses() {
 }
 
 async function transact(title, detail, role, transaction) {
-  requireRole(role);
-  const from = account;
-  const activeChain = await request("eth_chainId");
-  if (activeChain !== chainId || from !== account) throw new Error("Check the active wallet and Anvil network.");
+  const from = requireRole(role);
+  if (await request("eth_chainId") !== chainId || !sameAddress(from, requireRole(role))) {
+    throw new Error("Check the selected demo wallet and Anvil network.");
+  }
   notice("Confirm " + title.toLowerCase() + " in MetaMask.");
   const hash = await request("eth_sendTransaction", [{ ...transaction, from }]);
   notice("Waiting for confirmation in Anvil.");
@@ -290,45 +329,61 @@ function currentChannel() {
 }
 
 function stateTag(id, state) {
+  if ($(id).dataset.state === state) return;
   $(id).textContent = state;
   $(id).dataset.state = state;
 }
 
 function resetBooking() {
-  stateTag("booking-status", "No booking loaded");
-  $("booking-detail").textContent = "Booking details will appear here.";
+  bookingRecord = undefined;
+  renderBooking();
 }
 
 function resetChannel() {
-  stateTag("channel-status", "No channel loaded");
-  $("channel-detail").textContent = "Channel details will appear here.";
-  showAuthorization();
+  channelRecord = undefined;
+  renderChannel();
 }
 
 function dateLabel(unixSeconds) {
-  return new Date(Number(unixSeconds) * 1000).toLocaleString([], {
+  const date = new Date(Number(unixSeconds) * 1000);
+  if (!Number.isFinite(date.getTime())) return "at timestamp " + unixSeconds;
+  return date.toLocaleString([], {
     month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit"
   });
+}
+
+async function refreshClock() {
+  const block = await request("eth_getBlockByNumber", ["latest", false]);
+  if (block?.timestamp && network === chainId) {
+    const timestamp = BigInt(block.timestamp);
+    if (timestamp !== blockTimestamp) {
+      blockTimestamp = timestamp;
+      clockReadAt = Date.now();
+    }
+  }
 }
 
 async function loadBooking() {
   requireNetwork();
   const { key, id } = currentBooking();
   const address = requireContract(key);
+  resetBooking();
   const [booking, period] = await Promise.all([
     readWords(request, address, deploymentNames[key], "getBooking(uint256)", [id]),
-    readWords(request, address, deploymentNames[key], "REVIEW_PERIOD()")
+    readWords(request, address, deploymentNames[key], "REVIEW_PERIOD()"),
+    refreshClock()
   ]);
-  const status = ["Funded", "Submitted", "Released", "Refunded"][Number(uint(booking[6]))];
-  const detail = ["Booking #" + id, formatToken(uint(booking[2])) + " mUSDC",
-    "Work due " + dateLabel(uint(booking[3]))];
-  if (status === "Submitted") detail.push("Claim available " + dateLabel(uint(booking[4]) + uint(period[0])));
-  stateTag("booking-status", status);
-  $("booking-detail").textContent = detail.join(" · ");
+  if (network !== chainId) return;
+  bookingRecord = {
+    id, client: addressFromWord(booking[0]), freelancer: addressFromWord(booking[1]),
+    amount: uint(booking[2]), deadline: uint(booking[3]), claimTime: uint(booking[4]) + uint(period[0]),
+    status: ["Funded", "Submitted", "Released", "Refunded"][Number(uint(booking[6]))]
+  };
+  renderBooking();
 }
 
 async function fund() {
-  const { value: key } = $("escrow-type");
+  const { value: key } = $("booking-escrow");
   const amount = tokenAmount($("booking-amount").value.trim());
   const duration = positiveInteger($("booking-duration").value, "Work deadline");
   if (amount === 0n) throw new Error("The booking amount must be greater than zero.");
@@ -336,8 +391,9 @@ async function fund() {
   const receipt = await invoke(key, "createBooking(address,uint256,uint256)", [configs.freelancer, amount, duration],
     "client", "Fund booking", "Client deposited " + formatToken(amount) + " mUSDC");
   $("booking-id").value = creationId(receipt, topics.BookingCreated, requireContract(key));
+  $("escrow-type").value = key;
   await loadBooking();
-  notice("Booking funded.", "success");
+  notice("Booking funded. Switch to Freelancer to submit work.", "success");
 }
 
 async function submitWork() {
@@ -347,13 +403,13 @@ async function submitWork() {
   await invoke(key, "submitWork(uint256,bytes32)", [id, hash], "freelancer", "Submit work",
     "Freelancer submitted work for booking #" + id);
   await loadBooking();
-  notice("Work submitted.", "success");
+  notice("Work submitted. Switch to Client to release the payment.", "success");
 }
 
 async function completeBooking(method, role, title) {
   const { key, id } = currentBooking();
   await invoke(key, method + "(uint256)", [id], role, title,
-    (role === "client" ? "Client" : "Freelancer") + " called " + method + " for booking #" + id);
+    roleNames[role] + " · Booking #" + id);
   await loadBooking();
   notice(title + " confirmed.", "success");
 }
@@ -362,28 +418,27 @@ function authKey(id) {
   return [chainId, configs.channel?.toLowerCase(), id].join(":");
 }
 
-function showAuthorization() {
-  const id = $("channel-id").value;
-  const auth = signatures[authKey(id)];
-  $("authorization").textContent = auth
-    ? "Signed authorization saved · " + formatToken(auth.amount) + " mUSDC · Client " + short(auth.client)
-    : "No off-chain authorization saved for this channel.";
+function currentAuthorization() {
+  if (!channelRecord) return;
+  const auth = signatures[authKey(channelRecord.id)];
+  if (auth && sameAddress(auth.client, channelRecord.client)) return auth;
 }
 
 async function loadChannel() {
   requireNetwork();
   const id = currentChannel();
-  const data = await readWords(request, requireContract("channel"), "PaymentChannel", "getChannel(uint256)", [id]);
-  const status = ["Open", "Closed", "Refunded"][Number(uint(data[5]))];
-  const deposit = uint(data[2]);
-  const paid = uint(data[4]);
-  const detail = ["Channel #" + id, formatToken(deposit) + " mUSDC deposit"];
-  if (status === "Open") detail.push("Expires " + dateLabel(uint(data[3])));
-  if (status === "Closed") detail.push(formatToken(paid) + " paid to Freelancer", formatToken(deposit - paid) + " returned to Client");
-  if (status === "Refunded") detail.push(formatToken(deposit) + " returned to Client");
-  stateTag("channel-status", status);
-  $("channel-detail").textContent = detail.join(" · ");
-  showAuthorization();
+  resetChannel();
+  const [data] = await Promise.all([
+    readWords(request, requireContract("channel"), "PaymentChannel", "getChannel(uint256)", [id]),
+    refreshClock()
+  ]);
+  if (network !== chainId) return;
+  channelRecord = {
+    id, client: addressFromWord(data[0]), freelancer: addressFromWord(data[1]),
+    deposit: uint(data[2]), expiry: uint(data[3]), paid: uint(data[4]),
+    status: ["Open", "Closed", "Refunded"][Number(uint(data[5]))]
+  };
+  renderChannel();
 }
 
 async function openChannel() {
@@ -404,7 +459,7 @@ async function verifyAuthorization(address, id, amount, signature) {
 }
 
 async function signAuthorization() {
-  requireRole("client");
+  const client = requireRole("client");
   const id = currentChannel();
   const amount = tokenAmount($("channel-amount").value.trim());
   const address = requireContract("channel");
@@ -413,7 +468,7 @@ async function signAuthorization() {
     readWords(request, address, "PaymentChannel", "getMessageHash(uint256,uint256)", [id, amount])
   ]);
   const signer = addressFromWord(channel[0]);
-  if (!sameAddress(signer, account) || uint(channel[5]) !== 0n) throw new Error("Switch to the Client who owns this open channel.");
+  if (!sameAddress(signer, client) || uint(channel[5]) !== 0n) throw new Error("Load an open channel owned by the demo Client.");
   if (amount > uint(channel[2])) throw new Error("The authorization exceeds the channel deposit.");
   notice("Sign the off-chain payment authorization in MetaMask.");
   const signature = await request("personal_sign", ["0x" + hash, signer]);
@@ -421,7 +476,7 @@ async function signAuthorization() {
   signatures[authKey(id)] = { amount: amount.toString(), signature, client: signer };
   localStorage.setItem(signatureKey, JSON.stringify(signatures));
   addActivity("Sign authorization", "Client authorized a cumulative " + formatToken(amount) + " mUSDC for channel #" + id, "Off-chain");
-  showAuthorization();
+  renderChannel();
   notice("Client signature verified. Switch to Freelancer to settle.", "success");
 }
 
@@ -445,32 +500,162 @@ async function refundChannel() {
   notice("Channel deposit refunded.", "success");
 }
 
+function setText(id, value) {
+  if ($(id).textContent !== value) $(id).textContent = value;
+}
+
+function chainNow() {
+  const now = Date.now();
+  const localTime = BigInt(Math.floor(now / 1000));
+  const estimatedTime = blockTimestamp + BigInt(Math.floor((now - clockReadAt) / 1000));
+  return estimatedTime > localTime ? estimatedTime : localTime;
+}
+
+function recordAction(action, role, record, available, hint) {
+  const ownsRecord = record && sameAddress(record[role], configs[role]);
+  const canSign = network === chainId && hasRole(role);
+  actionButtons[action].disabled = busy || !ownsRecord || !available || !canSign;
+  if (record && !ownsRecord) {
+    hint = "This record belongs to a different " + roleNames[role].toLowerCase() + " wallet.";
+  } else if (available && !canSign) {
+    hint = "Connect the " + roleNames[role] + " wallet on Anvil to continue.";
+  }
+  setText(action + "-hint", hint);
+}
+
+function renderBooking() {
+  const record = bookingRecord;
+  const status = record?.status;
+  const now = chainNow();
+  const pastDeadline = Boolean(record && now > record.deadline);
+  const reviewEnded = Boolean(record && now >= record.claimTime);
+  if (record) {
+    const detail = ["Booking #" + record.id, formatToken(record.amount) + " mUSDC"];
+    if (status === "Funded") detail.push("Work due " + dateLabel(record.deadline));
+    if (status === "Submitted") detail.push("Review ends " + dateLabel(record.claimTime));
+    if (status === "Released") detail.push("Paid to Freelancer");
+    if (status === "Refunded") detail.push("Returned to Client");
+    setText("booking-detail", detail.join(" · "));
+  } else {
+    setText("booking-detail", profile === "client" ? "Fund a booking above or load one by ID."
+      : "Load the booking funded by the Client to see the next step.");
+  }
+  stateTag("booking-status", status ?? "No booking loaded");
+  recordAction("approveWork", "client", record, status === "Submitted",
+    status === "Submitted" ? "Approve the submission and pay the Freelancer." : "Available after the Freelancer submits work.");
+  recordAction("refundClient", "client", record, status === "Funded" && pastDeadline,
+    status === "Funded" && pastDeadline ? "The deadline passed without a submission. Return the escrow to the Client."
+      : "Available if the work deadline passes without a submission.");
+  recordAction("submitWork", "freelancer", record, status === "Funded" && !pastDeadline,
+    status === "Funded" && !pastDeadline ? "Use the sample work hash or enter your own."
+      : status === "Funded" ? "The work deadline has passed." : "Available while a funded booking is awaiting work.");
+  recordAction("claimPayment", "freelancer", record, status === "Submitted" && reviewEnded,
+    status !== "Submitted" ? "Available if submitted work remains unpaid after the review window."
+      : reviewEnded ? "The review window has ended. Claim the escrowed payment."
+        : "You can claim after " + dateLabel(record.claimTime) + ".");
+}
+
+function renderChannel() {
+  const record = channelRecord;
+  const status = record?.status;
+  const open = status === "Open";
+  const expired = Boolean(record && chainNow() > record.expiry);
+  const auth = currentAuthorization();
+  if (record) {
+    const detail = ["Channel #" + record.id, formatToken(record.deposit) + " mUSDC deposit"];
+    if (open) detail.push("Expires " + dateLabel(record.expiry));
+    if (status === "Closed") detail.push(formatToken(record.paid) + " mUSDC paid", formatToken(record.deposit - record.paid) + " mUSDC returned");
+    if (status === "Refunded") detail.push("Deposit returned to Client");
+    setText("channel-detail", detail.join(" · "));
+  } else {
+    setText("channel-detail", profile === "client" ? "Open a payment channel above or load one by ID."
+      : "Load the Client’s channel to settle a signed payment.");
+  }
+  stateTag("channel-status", status ?? "No channel loaded");
+  $("authorization").hidden = !open || !auth;
+  if (auth) setText("authorization", "Signed authorization · " + formatToken(auth.amount) + " mUSDC");
+  recordAction("sign", "client", record, open && !expired,
+    open && !expired ? "Sign the total owed so far. The Freelancer settles it on-chain."
+      : "Available while the channel is open and unexpired.");
+  recordAction("refundChannel", "client", record, open && expired,
+    open && expired ? "The channel expired. Return the remaining deposit to the Client."
+      : "Available after an unsettled channel expires.");
+  recordAction("settle", "freelancer", record, open && !expired && Boolean(auth),
+    open && expired ? "The channel has expired." : "Settle the Client’s latest signed total before the channel expires.");
+}
+
+function renderControls() {
+  const connected = accounts.length > 0 && network === chainId;
+  const clientReady = connected && hasRole("client");
+  actionButtons.connect.disabled = busy;
+  for (const action of ["save", "loadBooking", "loadChannel", "refresh"]) {
+    actionButtons[action].disabled = busy || !connected;
+  }
+  for (const action of ["fund", "openChannel", "deploy", "sendEth"]) {
+    actionButtons[action].disabled = busy || !clientReady;
+  }
+  renderBooking();
+  renderChannel();
+}
+
+function selectProfile(role) {
+  if (busy) return;
+  profile = role;
+  document.body.dataset.role = role;
+  for (const button of profileButtons) {
+    button.setAttribute("aria-pressed", button.dataset.role === role);
+  }
+  for (const section of document.querySelectorAll("[data-profile]")) {
+    section.hidden = section.dataset.profile !== role;
+  }
+  $("workspace-title").textContent = roleNames[role] + " workspace";
+  $("workspace-description").textContent = descriptions[role];
+  $("hero-balance-label").textContent = roleNames[role] + " balance";
+  $("hero-balance").textContent = $(role + "-balance").textContent;
+  renderControls();
+}
+
 const actions = {
   connect, save: saveAddresses, deploy: deployContracts, sendEth,
   fund, loadBooking, submitWork,
-  approveWork: () => completeBooking("approveWork", "client", "Approve & release"),
-  claimPayment: () => completeBooking("claimPayment", "freelancer", "Claim after review"),
-  refundClient: () => completeBooking("refundClient", "client", "Refund missed deadline"),
+  approveWork: () => completeBooking("approveWork", "client", "Release payment"),
+  claimPayment: () => completeBooking("claimPayment", "freelancer", "Claim payment"),
+  refundClient: () => completeBooking("refundClient", "client", "Refund booking"),
   openChannel, loadChannel, sign: signAuthorization, settle: settleChannel, refundChannel,
-  refresh: async () => { requireNetwork(); await refreshBalances(); notice("Balances refreshed.", "success"); }
+  refresh: async () => {
+    requireNetwork();
+    await Promise.all([
+      refreshBalances(),
+      bookingRecord && loadBooking(),
+      channelRecord && loadChannel()
+    ]);
+    notice("Wallet balances and loaded records refreshed.", "success");
+  }
 };
 
 function errorMessage(error) {
   if (Number(error?.code) === 4001) return "You declined the request in MetaMask.";
-  return error?.data?.originalError?.message ?? error?.data?.message ?? error?.message ?? "The action failed.";
+  const message = error?.data?.originalError?.message ?? error?.data?.message ?? error?.message ?? "The action failed.";
+  if (Number(error?.code) === 4100 || /must match.*selected|not authorized/i.test(message)) {
+    return "Select the " + roleNames[profile] + " demo account in MetaMask, then retry.";
+  }
+  return message;
 }
 
 async function run(action) {
-  if (busy) return;
+  if (busy || actionButtons[action].disabled) return;
   busy = true;
-  const buttons = Array.from(document.querySelectorAll("[data-action]"));
-  for (const button of buttons) button.disabled = true;
+  const controls = document.querySelectorAll(".profile, input, select");
+  for (const control of controls) control.disabled = true;
+  notice("");
+  renderControls();
   try { await actions[action](); }
   catch (error) { notice(errorMessage(error), "error"); }
   finally {
-    busy = false;
-    for (const button of buttons) button.disabled = false;
     await refreshVisuals();
+    busy = false;
+    for (const control of controls) control.disabled = false;
+    renderControls();
   }
 }
 
@@ -494,13 +679,32 @@ for (const name of ["booking", "channel"]) {
     selectTab(event.key === "Home" ? "booking" : event.key === "End" ? "channel" : name === "booking" ? "channel" : "booking", true);
   });
 }
-document.querySelectorAll("[data-action]").forEach((button) => {
-  button.addEventListener("click", () => run(button.dataset.action));
-});
+for (const button of Object.values(actionButtons)) {
+  if (button.type === "button") button.addEventListener("click", () => run(button.dataset.action));
+}
+for (const form of document.querySelectorAll("[data-submit]")) {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    run(form.dataset.submit);
+  });
+}
+for (const button of profileButtons) {
+  button.addEventListener("click", () => selectProfile(button.dataset.role));
+}
 $("escrow-type").addEventListener("change", resetBooking);
 $("booking-id").addEventListener("input", resetBooking);
 $("channel-id").addEventListener("input", resetChannel);
+document.querySelector(".setup-link").addEventListener("click", () => {
+  $("wallet-setup").open = true;
+});
 fillConfigFields();
+selectProfile("client");
+renderWallet();
+window.setInterval(() => {
+  if (busy) return;
+  if (bookingRecord) renderBooking();
+  if (channelRecord) renderChannel();
+}, 1000);
 if (provider) {
   const update = async () => {
     try { await refreshWallet(); await refreshVisuals(); }
@@ -510,5 +714,5 @@ if (provider) {
   provider.on?.("chainChanged", update);
   update();
 } else {
-  notice("Open this page in Chrome with MetaMask installed to connect to Anvil Local.");
+  $("wallet-hint").textContent = "Open this demo in a browser with MetaMask installed.";
 }

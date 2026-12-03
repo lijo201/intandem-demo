@@ -8,21 +8,21 @@ A static demo for the Group 4 booking escrow and recurring payment channel. The 
 
 1. Keep Anvil running in a Terminal window. Use Anvil Local in MetaMask. The default RPC URL is `http://127.0.0.1:8545`, and the chain ID is `31337`.
 2. From this folder, run `python3 -m http.server 8765 --bind 127.0.0.1`. Open `http://127.0.0.1:8765` in the browser with MetaMask.
-3. Connect both Anvil demo accounts. The default account 0 is Client and account 1 is Freelancer. Switch the active account in MetaMask when a step calls for a different role.
-4. Open **Wallet and contracts**. To deploy live, use **Deploy demo contracts** as Client and approve four transactions. The page records each address and displays the deployment receipts. To use contracts deployed in Remix, enter their addresses and click **Use these addresses**. Both escrows and the channel must reference the same MockUSDC.
+3. Select **Connect MetaMask** and grant the site access to both Anvil demo accounts. The default account 0 is Client and account 1 is Freelancer. Use the profile circles at the top of the page to switch roles. If MetaMask requires its active account to match, select the same account in the extension before retrying.
+4. Open **Wallet and contract setup**. To deploy live, select **Deploy demo contracts** and approve four transactions with the Client wallet. The page records each address and displays the deployment receipts. To use contracts deployed in Remix, enter their addresses and select **Use these addresses**. Both escrows and the channel must reference the same MockUSDC.
 5. Use **Send 0.01 test ETH** as the Client to show a local transfer to the Freelancer.
 
 The starting MockUSDC and booking escrow addresses point to the rehearsal deployment. They apply only while that Anvil chain state is available. Use a fresh deployment or update the fields on any other Anvil session.
 
 ## Payment scenarios
 
-- **Single payment:** Client funds 100 mUSDC. Freelancer submits the sample work hash. Client approves the payout. Verify **Released** and the Freelancer’s balance.
-- **Delayed approval:** Select **Test · 10-second review**. Client funds a separate booking and Freelancer submits work. After the review window, Freelancer chooses **Claim after review**.
-- **Missed deadline:** Client funds a separate booking with a short work deadline. After the deadline passes without a submission, Client chooses **Refund missed deadline**.
-- **Recurring payment:** Client opens a 100 mUSDC channel and signs a cumulative authorization for 60 mUSDC. Freelancer chooses **Settle signed payment**. Verify that 60 mUSDC went to the Freelancer and 40 mUSDC returned to the Client.
-- **Channel refund:** Client opens a separate short-expiry channel and uses **Refund expired channel** once it expires.
+- **Single payment:** Client selects **Fund new booking** for 100 mUSDC. Switch to Freelancer and select **Submit work**. Switch back to Client and select **Release payment**. Verify **Released** and the Freelancer’s balance. The booking stays loaded when you switch profiles.
+- **Delayed approval:** Client selects **Demo · 10 seconds** as the review window and funds a separate booking. Freelancer submits work and selects **Claim payment** once the review window ends.
+- **Missed deadline:** Client funds a separate booking with a short work deadline. After the deadline passes without a submission, Client selects **Refund booking**.
+- **Recurring payment:** Client opens a 100 mUSDC channel and selects **Sign authorization** for a total of 60 mUSDC. Switch to Freelancer and select **Settle payment**. Verify that 60 mUSDC went to the Freelancer and 40 mUSDC returned to the Client.
+- **Channel refund:** Client opens a separate channel with a short expiry and selects **Refund deposit** once it expires.
 
-For time-based cases, Anvil uses block timestamps. You can advance the local clock from a second Terminal tab, then mine a block to make the updated timestamp visible:
+For time-based cases, Anvil uses block timestamps. You can advance the local clock from a second Terminal tab, mine a block, and select **Refresh** in the demo:
 
 ```bash
 cast rpc --rpc-url http://127.0.0.1:8545 evm_increaseTime 30
