@@ -206,7 +206,7 @@ h1 {
   letter-spacing: -.067em;
   overflow-wrap: anywhere;
 }
-.balance-value > span { white-space: nowrap; }
+.balance-value > span { color: var(--strong); white-space: nowrap; }
 
 .dashboard { display: grid; gap: clamp(34px, 5.3vw, 58px); }
 .workspace-intro {
