@@ -118,6 +118,11 @@ function requireContract(key) {
   return address;
 }
 
+async function checkMockUSDC(address) {
+  const [decimals] = await readWords(request, address, "MockUSDC", "decimals()");
+  if (uint(decimals) !== 6n) throw new Error("MockUSDC must use six decimal places.");
+}
+
 function renderWallet() {
   const wrongNetwork = accounts.length > 0 && network !== chainId;
   const bothConnected = hasRole("client") && hasRole("freelancer");
@@ -231,10 +236,7 @@ async function saveAddresses() {
   if (!next.token && (next.escrow || next.testEscrow || next.channel)) {
     throw new Error("Enter the MockUSDC token address used by the payment contracts.");
   }
-  if (next.token) {
-    const [decimals] = await readWords(request, next.token, "MockUSDC", "decimals()");
-    if (uint(decimals) !== 6n) throw new Error("MockUSDC must use six decimal places.");
-  }
+  if (next.token) await checkMockUSDC(next.token);
   for (const key of ["escrow", "testEscrow", "channel"]) {
     if (!next[key]) continue;
     const [token] = await readWords(request, next[key], deploymentNames[key], "stablecoin()");
@@ -275,24 +277,40 @@ async function invoke(key, signature, args, role, title, detail) {
   });
 }
 
+async function deployContract(key, token) {
+  const name = deploymentNames[key];
+  const data = contractsData[name].bytecode + (key === "token" ? "" : addressWord(token));
+  const receipt = await transact("Deploy " + name, "Client deployed " + name, "client", { data });
+  if (!isAddress(receipt.contractAddress)) throw new Error("Could not find " + name + " in the deployment receipt.");
+  return receipt.contractAddress;
+}
+
 async function deployContracts() {
   requireRole("client");
   $("setup-status").textContent = "Approve each deployment in MetaMask. Confirmed addresses are saved as you go.";
   let token = "";
-  for (const [key, name] of Object.entries(deploymentNames)) {
-    const data = contractsData[name].bytecode + (key === "token" ? "" : addressWord(token));
-    const receipt = await transact("Deploy " + name, "Client deployed " + name, "client", { data });
-    if (!isAddress(receipt.contractAddress)) throw new Error("Could not find " + name + " in the deployment receipt.");
+  for (const key of Object.keys(deploymentNames)) {
+    const address = await deployContract(key, token);
     if (key === "token") {
-      token = receipt.contractAddress;
+      token = address;
       setConfigs({ ...configs, token, escrow: "", testEscrow: "", channel: "" });
       resetBooking();
       resetChannel();
     } else {
-      setConfigs({ ...configs, [key]: receipt.contractAddress });
+      setConfigs({ ...configs, [key]: address });
     }
   }
   notice("All four contracts are deployed. You can start either payment demo.", "success");
+}
+
+async function deployPaymentChannel() {
+  requireRole("client");
+  const token = requireContract("token");
+  await checkMockUSDC(token);
+  const channel = await deployContract("channel", token);
+  setConfigs({ ...configs, channel });
+  resetChannel();
+  notice("Payment channel contract deployed. You can now open a payment channel.", "success");
 }
 
 async function sendEth() {
@@ -594,6 +612,20 @@ function renderControls() {
   for (const action of ["fund", "openChannel", "deploy", "sendEth"]) {
     actionButtons[action].disabled = busy || !clientReady;
   }
+  if ($("channel-setup")) {
+    const channelConfigured = isAddress(configs.channel);
+    const tokenConfigured = isAddress(configs.token);
+    const clientView = profile === "client";
+    $("channel-setup").hidden = channelConfigured;
+    $("open-channel-form").hidden = !channelConfigured || !clientView;
+    $("manage-channel").hidden = !channelConfigured;
+    actionButtons.deployChannel.hidden = !clientView;
+    actionButtons.deployChannel.disabled = busy || !clientReady || !tokenConfigured || channelConfigured;
+    if (!channelConfigured) setText("channel-setup-hint", !clientView
+      ? "Switch to Client to set up the payment channel."
+      : tokenConfigured ? "Deploy a payment channel contract using your existing MockUSDC."
+        : "Set the MockUSDC address in Wallet and contract setup before deploying.");
+  }
   renderBooking();
   renderChannel();
 }
@@ -616,7 +648,7 @@ function selectProfile(role) {
 }
 
 const actions = {
-  connect, save: saveAddresses, deploy: deployContracts, sendEth,
+  connect, save: saveAddresses, deploy: deployContracts, deployChannel: deployPaymentChannel, sendEth,
   fund, loadBooking, submitWork,
   approveWork: () => completeBooking("approveWork", "client", "Release payment"),
   claimPayment: () => completeBooking("claimPayment", "freelancer", "Claim payment"),
@@ -694,9 +726,9 @@ for (const button of profileButtons) {
 $("escrow-type").addEventListener("change", resetBooking);
 $("booking-id").addEventListener("input", resetBooking);
 $("channel-id").addEventListener("input", resetChannel);
-document.querySelector(".setup-link").addEventListener("click", () => {
-  $("wallet-setup").open = true;
-});
+for (const link of document.querySelectorAll(".setup-link")) {
+  link.addEventListener("click", () => { $("wallet-setup").open = true; });
+}
 fillConfigFields();
 selectProfile("client");
 renderWallet();

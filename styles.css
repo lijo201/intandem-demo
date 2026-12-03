@@ -191,6 +191,7 @@ h3 { font-size: 1.05rem; line-height: 1.3; letter-spacing: -.025em; }
 .create-card { background: var(--surface); border-radius: 12px; padding: clamp(14px, 2.5vw, 22px); }
 .create-card + .record { margin-top: 28px; }
 .create-card[hidden] + .record { margin-top: 0; }
+#channel-setup .actions { margin-top: 12px; }
 
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 13px 0; }
 .booking-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }

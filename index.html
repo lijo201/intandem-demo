@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=759a2570f9fe">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=d292a8c002bd">
+  <script type="module" src="./app.js?v=35ec8767aeee"></script>
 </head>
 <body>
   <header class="topbar">
@@ -101,7 +101,17 @@
             <h2>Payment channel</h2>
             <p>Authorize a running total off-chain, then settle it in one transaction.</p>
           </div>
-          <form class="card create-card" data-profile="client" data-submit="openChannel">
+          <div class="create-card" id="channel-setup" hidden>
+            <div class="card-heading">
+              <h3>Set up recurring payments</h3>
+              <p id="channel-setup-hint"></p>
+            </div>
+            <div class="actions">
+              <button type="button" class="primary" data-action="deployChannel" aria-describedby="channel-setup-hint" disabled>Deploy payment channel</button>
+              <a class="setup-link" href="#wallet-setup">Enter an existing contract address</a>
+            </div>
+          </div>
+          <form class="card create-card" id="open-channel-form" data-profile="client" data-submit="openChannel">
             <div class="card-heading">
               <h3>New payment channel</h3>
               <p>Deposit the maximum you want to pay through this channel.</p>
@@ -113,7 +123,7 @@
             <button type="submit" data-action="openChannel" class="primary">Open payment channel</button>
           </form>
 
-          <section class="card record" aria-labelledby="manage-channel-title">
+          <section class="card record" id="manage-channel" aria-labelledby="manage-channel-title">
             <div class="record-top">
               <div class="card-heading">
                 <h3 id="manage-channel-title">Manage channel</h3>
