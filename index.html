@@ -6,7 +6,7 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=8abed83731e5">
+  <link rel="stylesheet" href="./styles.css?v=52a8310778d9">
   <script type="module" src="./app.js?v=8d6275db1413"></script>
 </head>
 <body>
@@ -23,162 +23,16 @@
 
   <main>
     <section class="hero" aria-labelledby="workspace-title">
-      <h1 id="workspace-title">Client workspace</h1>
-      <div class="hero-balance">
-        <span id="hero-balance-label">Client balance</span>
-        <p class="balance-value"><strong id="hero-balance">—</strong><span>Mock USDC</span></p>
-      </div>
-    </section>
-
-    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-
-    <div class="dashboard">
-      <section class="workbench" aria-label="Payment demos">
-        <div class="workspace-intro">
-          <p id="workspace-description">Start a booking, review submitted work, and release or refund payments.</p>
-          <a class="wallet-jump" href="#demo-wallets">Go to demo wallets</a>
-        </div>
-        <div class="tabs" role="tablist" aria-label="Payment type">
-          <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single payment</button>
-          <button class="tab" type="button" role="tab" id="channel-tab" aria-selected="false" aria-controls="channel-panel" tabindex="-1">Recurring payment</button>
+      <div class="hero-inner">
+        <div class="hero-main">
+          <h1 id="workspace-title">Client workspace</h1>
+          <div class="hero-balance">
+            <span id="hero-balance-label">Client balance</span>
+            <p class="balance-value"><strong id="hero-balance">—</strong><span>Mock USDC</span></p>
+          </div>
         </div>
 
-        <section class="workspace-panel" id="booking-panel" role="tabpanel" aria-labelledby="booking-tab">
-          <div class="panel-heading">
-            <h2>Booking escrow</h2>
-            <p>Funds stay in escrow until a payout or refund is confirmed.</p>
-          </div>
-          <form class="card create-card" data-profile="client" data-submit="fund">
-            <h3>New booking</h3>
-            <div class="fields booking-fields">
-              <label>Amount (mUSDC)<input id="booking-amount" inputmode="decimal" value="100" required></label>
-              <label>Work deadline (seconds)<input id="booking-duration" type="number" min="1" step="1" value="3600" required></label>
-              <label>Review window<select id="booking-escrow"><option value="escrow">Standard · 7 days</option><option value="testEscrow">Demo · 10 seconds</option></select></label>
-            </div>
-            <button type="submit" data-action="fund" class="primary">Fund new booking</button>
-          </form>
-
-          <section class="card record" aria-labelledby="manage-booking-title">
-            <div class="record-top">
-              <div class="card-heading">
-                <h3 id="manage-booking-title">Manage booking</h3>
-                <p id="booking-detail" aria-live="polite">Fund a booking above or load one by ID.</p>
-              </div>
-              <span id="booking-status" class="tag">No booking loaded</span>
-            </div>
-            <form class="lookup" data-submit="loadBooking">
-              <label>Booking ID<input id="booking-id" type="number" min="1" step="1" placeholder="1" required></label>
-              <label>Review window<select id="escrow-type"><option value="escrow">Standard · 7 days</option><option value="testEscrow">Demo · 10 seconds</option></select></label>
-              <button type="submit" data-action="loadBooking">Load booking</button>
-            </form>
-
-            <div class="record-actions" data-profile="client">
-              <div class="action-row">
-                <p id="approveWork-hint"></p>
-                <button type="button" class="primary" data-action="approveWork" aria-describedby="approveWork-hint" disabled>Release payment</button>
-              </div>
-              <div class="action-row">
-                <p id="refundClient-hint"></p>
-                <button type="button" data-action="refundClient" aria-describedby="refundClient-hint" disabled>Refund booking</button>
-              </div>
-            </div>
-            <div class="record-actions" data-profile="freelancer" hidden>
-              <form class="action-row submit-row" data-submit="submitWork">
-                <p id="submitWork-hint"></p>
-                <label>Work hash<input id="work-hash" autocomplete="off" spellcheck="false" value="0x0000000000000000000000000000000000000000000000000000000000000001" required></label>
-                <button type="submit" class="primary" data-action="submitWork" aria-describedby="submitWork-hint" disabled>Submit work</button>
-              </form>
-              <div class="action-row">
-                <p id="claimPayment-hint"></p>
-                <button type="button" data-action="claimPayment" aria-describedby="claimPayment-hint" disabled>Claim payment</button>
-              </div>
-            </div>
-          </section>
-        </section>
-
-        <section class="workspace-panel" id="channel-panel" role="tabpanel" aria-labelledby="channel-tab" hidden>
-          <div class="panel-heading">
-            <h2>Payment channel</h2>
-            <p>Authorize a running total off-chain, then settle it in one transaction.</p>
-          </div>
-          <div class="create-card" id="channel-setup" hidden>
-            <div class="card-heading">
-              <h3>Set up recurring payments</h3>
-              <p id="channel-setup-hint"></p>
-            </div>
-            <div class="actions">
-              <button type="button" class="primary" data-action="deployChannel" aria-describedby="channel-setup-hint" disabled>Deploy payment channel</button>
-              <a class="setup-link" href="#wallet-setup">Enter an existing contract address</a>
-            </div>
-          </div>
-          <form class="card create-card" id="open-channel-form" data-profile="client" data-submit="openChannel">
-            <div class="card-heading">
-              <h3>New payment channel</h3>
-              <p>Deposit the maximum you want to pay through this channel.</p>
-            </div>
-            <div class="fields">
-              <label>Deposit (mUSDC)<input id="channel-deposit" inputmode="decimal" value="100" required></label>
-              <label>Channel expiry (seconds)<input id="channel-duration" type="number" min="1" step="1" value="3600" required></label>
-            </div>
-            <button type="submit" data-action="openChannel" class="primary">Open payment channel</button>
-          </form>
-
-          <section class="card record" id="manage-channel" aria-labelledby="manage-channel-title">
-            <div class="record-top">
-              <div class="card-heading">
-                <h3 id="manage-channel-title" tabindex="-1">Manage channel</h3>
-                <p id="channel-detail" aria-live="polite">Open a payment channel above or load one by ID.</p>
-              </div>
-              <span id="channel-status" class="tag">No channel loaded</span>
-            </div>
-            <form class="lookup" data-submit="loadChannel">
-              <label>Channel ID<input id="channel-id" type="number" min="1" step="1" placeholder="1" required></label>
-              <button type="submit" data-action="loadChannel">Load channel</button>
-            </form>
-            <section class="authorization" id="authorization" aria-labelledby="authorization-title" hidden>
-              <div class="authorization-heading">
-                <h4 id="authorization-title">Signed authorizations</h4>
-                <span>Cumulative totals</span>
-              </div>
-              <ol id="authorization-list" aria-label="Newest authorization first" aria-live="polite" role="list"></ol>
-            </section>
-            <div class="record-actions" data-profile="client">
-              <form class="action-row submit-row" data-submit="sign">
-                <p id="sign-hint"></p>
-                <label>Total payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60" required></label>
-                <button type="submit" class="primary" data-action="sign" aria-describedby="sign-hint" disabled>Sign authorization</button>
-              </form>
-              <div class="action-row">
-                <p id="refundChannel-hint"></p>
-                <button type="button" data-action="refundChannel" aria-describedby="refundChannel-hint" disabled>Refund deposit</button>
-              </div>
-            </div>
-            <div class="record-actions" data-profile="freelancer" hidden>
-              <div class="action-row">
-                <p id="settle-hint"></p>
-                <button type="button" class="primary" data-action="settle" aria-describedby="settle-hint" disabled>Settle payment</button>
-              </div>
-            </div>
-            <div class="channel-history">
-              <button class="channel-history-toggle" id="channel-history-toggle" type="button" aria-expanded="false" aria-controls="channel-history-panel">
-                <span class="channel-history-icon" aria-hidden="true"></span>
-                See Previous Channel Payments
-              </button>
-              <div class="channel-history-panel" id="channel-history-panel" aria-hidden="true" inert>
-                <div class="channel-history-clip">
-                  <div class="channel-history-content">
-                    <p id="channel-history-status" class="detail" role="status" hidden></p>
-                    <ul class="channel-history-list" id="channel-history-list" role="list"></ul>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        </section>
-      </section>
-
-      <aside class="sidebar" aria-label="Wallet and activity">
-        <section class="side-card wallet" id="demo-wallets" data-ready="false" aria-labelledby="wallet-title" tabindex="-1">
+        <section class="wallet" id="demo-wallets" data-ready="false" aria-labelledby="wallet-title" tabindex="-1">
           <div class="side-heading"><h2 id="wallet-title">Demo wallets</h2><span class="connection" id="connection">Disconnected</span></div>
           <div class="wallet-row">
             <span class="avatar avatar-client" aria-hidden="true">C</span>
@@ -190,37 +44,188 @@
             <div><strong>Freelancer</strong><span id="freelancer-wallet">Not connected</span></div>
             <strong class="wallet-amount" id="freelancer-balance">—</strong>
           </div>
-          <button type="button" data-action="connect" id="connect">Connect MetaMask</button>
+          <div class="wallet-actions">
+            <button type="button" data-action="connect" id="connect">Connect MetaMask</button>
+            <a class="setup-link" href="#wallet-setup">Wallet and contract setup</a>
+          </div>
           <p class="detail" id="wallet-hint">Connect both demo accounts in MetaMask to switch between roles.</p>
-          <a class="setup-link" href="#wallet-setup">Wallet and contract setup</a>
+        </section>
+      </div>
+    </section>
+
+    <div class="workspace-body">
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <div class="dashboard">
+        <section class="workbench" aria-label="Payment demos">
+          <div class="workspace-intro">
+            <p id="workspace-description">Start a booking, review submitted work, and release or refund payments.</p>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Payment type">
+            <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single payment</button>
+            <button class="tab" type="button" role="tab" id="channel-tab" aria-selected="false" aria-controls="channel-panel" tabindex="-1">Recurring payment</button>
+          </div>
+
+          <section class="workspace-panel" id="booking-panel" role="tabpanel" aria-labelledby="booking-tab">
+            <div class="panel-heading">
+              <h2>Booking escrow</h2>
+              <p>Funds stay in escrow until a payout or refund is confirmed.</p>
+            </div>
+            <form class="card create-card" data-profile="client" data-submit="fund">
+              <h3>New booking</h3>
+              <div class="fields booking-fields">
+                <label>Amount (mUSDC)<input id="booking-amount" inputmode="decimal" value="100" required></label>
+                <label>Work deadline (seconds)<input id="booking-duration" type="number" min="1" step="1" value="3600" required></label>
+                <label>Review window<select id="booking-escrow"><option value="escrow">Standard · 7 days</option><option value="testEscrow">Demo · 10 seconds</option></select></label>
+              </div>
+              <button type="submit" data-action="fund" class="primary">Fund new booking</button>
+            </form>
+
+            <section class="card record" aria-labelledby="manage-booking-title">
+              <div class="record-top">
+                <div class="card-heading">
+                  <h3 id="manage-booking-title">Manage booking</h3>
+                  <p id="booking-detail" aria-live="polite">Fund a booking above or load one by ID.</p>
+                </div>
+                <span id="booking-status" class="tag">No booking loaded</span>
+              </div>
+              <form class="lookup" data-submit="loadBooking">
+                <label>Booking ID<input id="booking-id" type="number" min="1" step="1" placeholder="1" required></label>
+                <label>Review window<select id="escrow-type"><option value="escrow">Standard · 7 days</option><option value="testEscrow">Demo · 10 seconds</option></select></label>
+                <button type="submit" data-action="loadBooking">Load booking</button>
+              </form>
+
+              <div class="record-actions" data-profile="client">
+                <div class="action-row">
+                  <p id="approveWork-hint"></p>
+                  <button type="button" class="primary" data-action="approveWork" aria-describedby="approveWork-hint" disabled>Release payment</button>
+                </div>
+                <div class="action-row">
+                  <p id="refundClient-hint"></p>
+                  <button type="button" data-action="refundClient" aria-describedby="refundClient-hint" disabled>Refund booking</button>
+                </div>
+              </div>
+              <div class="record-actions" data-profile="freelancer" hidden>
+                <form class="action-row submit-row" data-submit="submitWork">
+                  <p id="submitWork-hint"></p>
+                  <label>Work hash<input id="work-hash" autocomplete="off" spellcheck="false" value="0x0000000000000000000000000000000000000000000000000000000000000001" required></label>
+                  <button type="submit" class="primary" data-action="submitWork" aria-describedby="submitWork-hint" disabled>Submit work</button>
+                </form>
+                <div class="action-row">
+                  <p id="claimPayment-hint"></p>
+                  <button type="button" data-action="claimPayment" aria-describedby="claimPayment-hint" disabled>Claim payment</button>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section class="workspace-panel" id="channel-panel" role="tabpanel" aria-labelledby="channel-tab" hidden>
+            <div class="panel-heading">
+              <h2>Payment channel</h2>
+              <p>Authorize a running total off-chain, then settle it in one transaction.</p>
+            </div>
+            <div class="create-card" id="channel-setup" hidden>
+              <div class="card-heading">
+                <h3>Set up recurring payments</h3>
+                <p id="channel-setup-hint"></p>
+              </div>
+              <div class="actions">
+                <button type="button" class="primary" data-action="deployChannel" aria-describedby="channel-setup-hint" disabled>Deploy payment channel</button>
+                <a class="setup-link" href="#wallet-setup">Enter an existing contract address</a>
+              </div>
+            </div>
+            <form class="card create-card" id="open-channel-form" data-profile="client" data-submit="openChannel">
+              <div class="card-heading">
+                <h3>New payment channel</h3>
+                <p>Deposit the maximum you want to pay through this channel.</p>
+              </div>
+              <div class="fields">
+                <label>Deposit (mUSDC)<input id="channel-deposit" inputmode="decimal" value="100" required></label>
+                <label>Channel expiry (seconds)<input id="channel-duration" type="number" min="1" step="1" value="3600" required></label>
+              </div>
+              <button type="submit" data-action="openChannel" class="primary">Open payment channel</button>
+            </form>
+
+            <section class="card record" id="manage-channel" aria-labelledby="manage-channel-title">
+              <div class="record-top">
+                <div class="card-heading">
+                  <h3 id="manage-channel-title" tabindex="-1">Manage channel</h3>
+                  <p id="channel-detail" aria-live="polite">Open a payment channel above or load one by ID.</p>
+                </div>
+                <span id="channel-status" class="tag">No channel loaded</span>
+              </div>
+              <form class="lookup" data-submit="loadChannel">
+                <label>Channel ID<input id="channel-id" type="number" min="1" step="1" placeholder="1" required></label>
+                <button type="submit" data-action="loadChannel">Load channel</button>
+              </form>
+              <section class="authorization" id="authorization" aria-labelledby="authorization-title" hidden>
+                <div class="authorization-heading">
+                  <h4 id="authorization-title">Signed authorizations</h4>
+                  <span>Cumulative totals</span>
+                </div>
+                <ol id="authorization-list" aria-label="Newest authorization first" aria-live="polite" role="list"></ol>
+              </section>
+              <div class="record-actions" data-profile="client">
+                <form class="action-row submit-row" data-submit="sign">
+                  <p id="sign-hint"></p>
+                  <label>Total payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60" required></label>
+                  <button type="submit" class="primary" data-action="sign" aria-describedby="sign-hint" disabled>Sign authorization</button>
+                </form>
+                <div class="action-row">
+                  <p id="refundChannel-hint"></p>
+                  <button type="button" data-action="refundChannel" aria-describedby="refundChannel-hint" disabled>Refund deposit</button>
+                </div>
+              </div>
+              <div class="record-actions" data-profile="freelancer" hidden>
+                <div class="action-row">
+                  <p id="settle-hint"></p>
+                  <button type="button" class="primary" data-action="settle" aria-describedby="settle-hint" disabled>Settle payment</button>
+                </div>
+              </div>
+              <div class="channel-history">
+                <button class="channel-history-toggle" id="channel-history-toggle" type="button" aria-expanded="false" aria-controls="channel-history-panel">
+                  <span class="channel-history-icon" aria-hidden="true"></span>
+                  See Previous Channel Payments
+                </button>
+                <div class="channel-history-panel" id="channel-history-panel" aria-hidden="true" inert>
+                  <div class="channel-history-clip">
+                    <div class="channel-history-content">
+                      <p id="channel-history-status" class="detail" role="status" hidden></p>
+                      <ul class="channel-history-list" id="channel-history-list" role="list"></ul>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </section>
         </section>
 
         <section class="side-card activity" aria-labelledby="activity-title">
           <div class="side-heading"><h2 id="activity-title">Activity</h2><button type="button" data-action="refresh">Refresh</button></div>
           <div id="activity-log" aria-live="polite"><p class="detail empty">Transactions and signatures will appear here.</p></div>
         </section>
-      </aside>
-    </div>
-
-    <details class="setup" id="wallet-setup">
-      <summary>Wallet and contract setup <span id="setup-status"></span></summary>
-      <div class="setup-body">
-        <p>Use the two Anvil demo accounts. Deploy fresh contracts with the Client wallet or enter addresses from Remix.</p>
-        <div class="fields setup-fields">
-          <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
-          <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
-          <label>MockUSDC<input id="token" autocomplete="off" spellcheck="false"></label>
-          <label>Standard booking escrow<input id="escrow" autocomplete="off" spellcheck="false"></label>
-          <label>Demo booking escrow<input id="testEscrow" autocomplete="off" spellcheck="false"></label>
-          <label>Payment channel<input id="channel" autocomplete="off" spellcheck="false"></label>
-        </div>
-        <div class="actions">
-          <button type="button" data-action="save">Use these addresses</button>
-          <button type="button" data-action="deploy" class="primary">Deploy demo contracts</button>
-          <button type="button" data-action="sendEth">Send 0.01 test ETH</button>
-        </div>
       </div>
-    </details>
+
+      <details class="setup" id="wallet-setup">
+        <summary>Wallet and contract setup <span id="setup-status"></span></summary>
+        <div class="setup-body">
+          <p>Use the two Anvil demo accounts. Deploy fresh contracts with the Client wallet or enter addresses from Remix.</p>
+          <div class="fields setup-fields">
+            <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
+            <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
+            <label>MockUSDC<input id="token" autocomplete="off" spellcheck="false"></label>
+            <label>Standard booking escrow<input id="escrow" autocomplete="off" spellcheck="false"></label>
+            <label>Demo booking escrow<input id="testEscrow" autocomplete="off" spellcheck="false"></label>
+            <label>Payment channel<input id="channel" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="actions">
+            <button type="button" data-action="save">Use these addresses</button>
+            <button type="button" data-action="deploy" class="primary">Deploy demo contracts</button>
+            <button type="button" data-action="sendEth">Send 0.01 test ETH</button>
+          </div>
+        </div>
+      </details>
+    </div>
   </main>
   <footer>Anvil demo · Mock USDC</footer>
   <dialog id="settlement-dialog" class="settlement-dialog" aria-labelledby="settlement-title" aria-describedby="settlement-description">
