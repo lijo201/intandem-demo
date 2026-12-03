@@ -137,15 +137,37 @@ button:disabled, button.primary:disabled {
 .network[data-tone="warning"]::before { background: #ad625e; }
 
 .hero {
+  --hero-gutter: 28px;
+  --fade-start: calc(max(var(--hero-gutter), (100% - 1000px) / 2) + clamp(62px, 10.5vw, 122px));
+  --fade-end: calc(50% + 94px);
+  --fade-span: calc(var(--fade-end) - var(--fade-start));
+  position: relative;
+  isolation: isolate;
   background: linear-gradient(90deg,
-    var(--paper) 0 calc(50% - 150px),
-    #f5f3f4 calc(50% - 96px),
-    #d5d2d4 calc(50% - 51px),
-    #858187 calc(50% - 4px),
-    #4c494f calc(50% + 40px),
-    #323136 calc(50% + 89px),
+    var(--paper) 0 var(--fade-start),
+    #fdfafa calc(var(--fade-start) + var(--fade-span) * .08),
+    #faf7f7 calc(var(--fade-start) + var(--fade-span) * .16),
+    #f6f2f3 calc(var(--fade-start) + var(--fade-span) * .24),
+    #eeeaea calc(var(--fade-start) + var(--fade-span) * .32),
+    #e4dfe1 calc(var(--fade-start) + var(--fade-span) * .40),
+    #d6d1d4 calc(var(--fade-start) + var(--fade-span) * .48),
+    #c4bfc3 calc(var(--fade-start) + var(--fade-span) * .56),
+    #ada9ae calc(var(--fade-start) + var(--fade-span) * .64),
+    #918d93 calc(var(--fade-start) + var(--fade-span) * .72),
+    #716e74 calc(var(--fade-start) + var(--fade-span) * .80),
+    #535057 calc(var(--fade-start) + var(--fade-span) * .88),
+    #39373c calc(var(--fade-start) + var(--fade-span) * .96),
+    #323136 var(--fade-end),
     #202023 84%,
     #19191b 100%);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 var(--fade-start);
+  z-index: -1;
+  background: url("./assets/gradient-dither.png") repeat;
+  pointer-events: none;
 }
 .hero-inner {
   display: grid;
@@ -440,11 +462,13 @@ input::placeholder { color: var(--muted); }
 footer { padding-block: 0 19px; color: var(--muted); font-size: .76rem; }
 
 @media (max-width: 860px) {
+  .hero { --hero-gutter: 19px; }
   .top-inner, .hero-inner, .workspace-body, footer { padding-inline: 19px; }
 }
 
 @media (max-width: 760px) {
   .hero { background: var(--paper); }
+  .hero::before { display: none; }
   .hero-inner { grid-template-columns: minmax(0, 1fr); gap: 23px; padding-bottom: 0; }
   .wallet { padding: 16px; border-radius: var(--radius-panel); background: linear-gradient(125deg, #36353a, #202023); }
 }
