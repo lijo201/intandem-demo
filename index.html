@@ -6,7 +6,7 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=e4b5ae0f4677">
+  <link rel="stylesheet" href="./styles.css?v=89a59d1f61ce">
   <script type="module" src="./app.js?v=8d6275db1413"></script>
 </head>
 <body>
@@ -171,7 +171,7 @@
                   <label>Total payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60" required></label>
                   <button type="submit" class="primary" data-action="sign" aria-describedby="sign-hint" disabled>Sign authorization</button>
                 </form>
-                <div class="action-row">
+                <div class="action-row channel-refund-row">
                   <p id="refundChannel-hint"></p>
                   <button type="button" data-action="refundChannel" aria-describedby="refundChannel-hint" disabled>Refund deposit</button>
                 </div>
@@ -227,7 +227,7 @@
       </details>
     </div>
   </main>
-  <footer>Anvil demo · Mock USDC</footer>
+  <footer>InTandem · Anvil · Demo</footer>
   <dialog id="settlement-dialog" class="settlement-dialog" aria-labelledby="settlement-title" aria-describedby="settlement-description">
     <h2 id="settlement-title">Settle and close channel?</h2>
     <p id="settlement-description"></p>
