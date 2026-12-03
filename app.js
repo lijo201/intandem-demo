@@ -25,10 +25,6 @@ const provider = window.ethereum?.providers?.find((candidate) => candidate.isMet
 let configs = { ...defaults, ...load(configKey) };
 let signatures = load(signatureKey);
 const roleNames = { client: "Client", freelancer: "Freelancer" };
-const descriptions = {
-  client: "Start a booking, review submitted work, and release or refund payments.",
-  freelancer: "Submit work, claim an escrow payment, or settle a signed payment."
-};
 const actionButtons = Object.fromEntries(Array.from(document.querySelectorAll("[data-action]"),
   (button) => [button.dataset.action, button]));
 const profileButtons = document.querySelectorAll(".profile");
@@ -820,7 +816,6 @@ function selectProfile(role) {
     section.hidden = section.dataset.profile !== role;
   }
   $("workspace-title").textContent = roleNames[role] + " workspace";
-  $("workspace-description").textContent = descriptions[role];
   $("hero-balance-label").textContent = roleNames[role] + " balance";
   $("hero-balance").textContent = $(role + "-balance").textContent;
   renderControls();

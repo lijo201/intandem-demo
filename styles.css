@@ -254,6 +254,7 @@ input::placeholder { color: var(--muted); }
   font-weight: 620;
 }
 .tag[data-state]:not([data-state^="No "]) { background: var(--surface-deeper); color: var(--ink); }
+#booking-status[data-state="No booking loaded"] { background: #fff; border: 1px solid #dedede; }
 .lookup { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin: 13px 0; }
 .lookup label:first-child { width: 86px; }
 .lookup button { min-height: 38px; }

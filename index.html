@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=8eeeac27e756">
-  <script type="module" src="./app.js?v=8d6275db1413"></script>
+  <link rel="stylesheet" href="./styles.css?v=1521d6aa8193">
+  <script type="module" src="./app.js?v=fdb02c2b213c"></script>
 </head>
 <body>
   <header class="topbar">
@@ -63,9 +63,7 @@
 
       <div class="dashboard">
         <section class="workbench" aria-label="Payment demos">
-          <div class="workspace-intro">
-            <p id="workspace-description">Start a booking, review submitted work, and release or refund payments.</p>
-          </div>
+          <p id="workspace-description" class="workspace-intro" data-profile="freelancer" hidden>Submit work, claim an escrow payment, or settle a signed payment.</p>
           <div class="tabs" role="tablist" aria-label="Payment type">
             <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single payment</button>
             <button class="tab" type="button" role="tab" id="channel-tab" aria-selected="false" aria-controls="channel-panel" tabindex="-1">Recurring payment</button>
@@ -99,7 +97,7 @@
                   <h3 id="manage-booking-title">Manage booking</h3>
                   <p id="booking-detail" aria-live="polite">Fund a booking above or load one by ID.</p>
                 </div>
-                <span id="booking-status" class="tag">No booking loaded</span>
+                <span id="booking-status" class="tag" data-state="No booking loaded">No booking loaded</span>
               </div>
               <form class="lookup" data-submit="loadBooking">
                 <label>Booking ID<input id="booking-id" type="number" min="1" step="1" placeholder="1" required></label>
