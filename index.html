@@ -6,7 +6,7 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=ca58fcb2acb5">
+  <link rel="stylesheet" href="./styles.css?v=8eeeac27e756">
   <script type="module" src="./app.js?v=8d6275db1413"></script>
 </head>
 <body>
@@ -81,7 +81,14 @@
               <div class="fields booking-fields">
                 <label>Amount (mUSDC)<input id="booking-amount" inputmode="decimal" value="100" required></label>
                 <label>Work deadline (seconds)<input id="booking-duration" type="number" min="1" step="1" value="3600" required></label>
-                <label>Review window<select id="booking-escrow"><option value="escrow">Standard · 7 days</option><option value="testEscrow">Demo · 10 seconds</option></select></label>
+                <label>Review window
+                  <span class="select-control">
+                    <select id="booking-escrow">
+                      <option value="escrow">Standard · 7 days</option>
+                      <option value="testEscrow">Demo · 10 seconds</option>
+                    </select>
+                  </span>
+                </label>
               </div>
               <button type="submit" data-action="fund" class="primary">Fund new booking</button>
             </form>
@@ -96,7 +103,14 @@
               </div>
               <form class="lookup" data-submit="loadBooking">
                 <label>Booking ID<input id="booking-id" type="number" min="1" step="1" placeholder="1" required></label>
-                <label>Review window<select id="escrow-type"><option value="escrow">Standard · 7 days</option><option value="testEscrow">Demo · 10 seconds</option></select></label>
+                <label>Review window
+                  <span class="select-control">
+                    <select id="escrow-type">
+                      <option value="escrow">Standard · 7 days</option>
+                      <option value="testEscrow">Demo · 10 seconds</option>
+                    </select>
+                  </span>
+                </label>
                 <button type="submit" data-action="loadBooking">Load booking</button>
               </form>
 

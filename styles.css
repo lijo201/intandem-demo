@@ -211,6 +211,34 @@ input, select {
   font-size: .86rem;
   font-weight: 450;
 }
+.select-control { position: relative; display: block; min-width: 0; }
+.select-control select {
+  appearance: none;
+  min-height: 40px;
+  border: 0;
+  background: #efeded;
+  padding-inline: 12px 37px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.select-control::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 15px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+.select-control select:disabled { opacity: .72; cursor: default; }
+@media (forced-colors: active) {
+  .select-control select { appearance: auto; border: 1px solid ButtonText; padding-inline-end: 12px; }
+  .select-control::after { display: none; }
+}
 input::placeholder { color: var(--muted); }
 .record-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 9px; }
 .tag {
