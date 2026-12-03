@@ -32,6 +32,8 @@ const descriptions = {
 const actionButtons = Object.fromEntries(Array.from(document.querySelectorAll("[data-action]"),
   (button) => [button.dataset.action, button]));
 const profileButtons = document.querySelectorAll(".profile");
+const channelHistoryToggle = $("channel-history-toggle");
+const channelHistoryList = $("channel-history-list");
 let profile = "client";
 let accounts = [];
 let network = "";
@@ -39,6 +41,7 @@ let busy = false;
 let bookingRecord;
 let channelRecord;
 let renderedAuthorization;
+let channelHistoryRequest = 0;
 let blockTimestamp = 0n;
 let clockReadAt = 0;
 
@@ -51,6 +54,7 @@ function setConfigs(next) {
   configs = next;
   localStorage.setItem(configKey, JSON.stringify(configs));
   fillConfigFields();
+  resetChannelHistory();
 }
 
 function fillConfigFields() {
@@ -153,6 +157,7 @@ async function refreshWallet() {
     blockTimestamp = 0n;
     resetBooking();
     resetChannel();
+    resetChannelHistory();
   }
   network = nextNetwork;
   accounts = nextAccounts;
@@ -361,6 +366,7 @@ function resetBooking() {
 function resetChannel() {
   channelRecord = undefined;
   renderChannel();
+  markLoadedChannel();
 }
 
 function dateLabel(unixSeconds) {
@@ -459,21 +465,118 @@ async function saveAuthorization(key, authorization) {
   else save();
 }
 
-async function loadChannel() {
-  requireNetwork();
-  const id = currentChannel();
-  resetChannel();
-  const [data] = await Promise.all([
-    readWords(request, requireContract("channel"), "PaymentChannel", "getChannel(uint256)", [id]),
-    refreshClock()
-  ]);
-  if (network !== chainId) return;
-  channelRecord = {
+async function readChannel(address, id) {
+  const data = await readWords(request, address, "PaymentChannel", "getChannel(uint256)", [id]);
+  return {
     id, client: addressFromWord(data[0]), freelancer: addressFromWord(data[1]),
     deposit: uint(data[2]), expiry: uint(data[3]), paid: uint(data[4]),
     status: ["Open", "Closed", "Refunded"][Number(uint(data[5]))]
   };
+}
+
+async function loadChannel() {
+  requireNetwork();
+  const id = currentChannel();
+  const address = requireContract("channel");
+  resetChannel();
+  const [record] = await Promise.all([readChannel(address, id), refreshClock()]);
+  if (network !== chainId || !sameAddress(configs.channel, address)) return;
+  channelRecord = record;
   renderChannel();
+  markLoadedChannel();
+}
+
+function channelDetails(record) {
+  const detail = [formatToken(record.deposit) + " mUSDC deposit"];
+  if (record.status === "Open") detail.push("Expires " + dateLabel(record.expiry));
+  if (record.status === "Closed") detail.push(formatToken(record.paid) + " mUSDC paid", formatToken(record.deposit - record.paid) + " mUSDC returned");
+  if (record.status === "Refunded") detail.push("Deposit returned to Client");
+  return detail.join(" · ");
+}
+
+function setChannelHistoryStatus(message) {
+  setText("channel-history-status", message);
+  $("channel-history-status").hidden = !message;
+}
+
+function markLoadedChannel() {
+  for (const button of channelHistoryList?.querySelectorAll("button") ?? []) {
+    button.setAttribute("aria-current", button.dataset.channelId === channelRecord?.id.toString());
+    button.disabled = actionButtons.loadChannel.disabled;
+  }
+}
+
+function renderChannelHistory(records) {
+  const rows = records.map((record) => {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    const details = document.createElement("span");
+    const title = document.createElement("strong");
+    const summary = document.createElement("span");
+    const status = document.createElement("span");
+    button.type = "button";
+    button.className = "channel-history-record";
+    button.dataset.channelId = record.id.toString();
+    title.textContent = "Channel #" + record.id;
+    summary.className = "detail";
+    summary.textContent = channelDetails(record);
+    status.className = "tag";
+    status.textContent = record.status;
+    details.append(title, summary);
+    button.append(details, status);
+    button.addEventListener("click", async () => {
+      if (actionButtons.loadChannel.disabled) return;
+      $("channel-id").value = record.id.toString();
+      await run("loadChannel");
+      if (channelRecord?.id === record.id) $("manage-channel-title").focus();
+    });
+    row.append(button);
+    return row;
+  });
+  channelHistoryList.replaceChildren(...rows);
+  markLoadedChannel();
+}
+
+async function refreshChannelHistory() {
+  if (channelHistoryToggle?.getAttribute("aria-expanded") !== "true") return;
+  const requestId = ++channelHistoryRequest;
+  const { channel: address, client, freelancer } = configs;
+  if (!channelHistoryList.childElementCount) setChannelHistoryStatus("Loading payment channels…");
+  try {
+    requireNetwork();
+    requireContract("channel");
+    const [count] = await readWords(request, address, "PaymentChannel", "channelCount()");
+    const records = [];
+    for (let last = uint(count); last > 0n; last -= 8n) {
+      if (requestId !== channelHistoryRequest) return;
+      const size = Number(last < 8n ? last : 8n);
+      const batch = await Promise.all(Array.from({ length: size }, (_, index) => readChannel(address, last - BigInt(index))));
+      records.push(...batch.filter((record) => sameAddress(record.client, client) && sameAddress(record.freelancer, freelancer)));
+    }
+    if (requestId !== channelHistoryRequest) return;
+    renderChannelHistory(records);
+    setChannelHistoryStatus(records.length ? "" : "No payment channels for these demo wallets yet.");
+  } catch (error) {
+    if (requestId !== channelHistoryRequest) return;
+    channelHistoryList.replaceChildren();
+    setChannelHistoryStatus("Could not load channel history. " + errorMessage(error));
+  }
+}
+
+function setChannelHistoryExpanded(expanded) {
+  channelHistoryToggle.setAttribute("aria-expanded", expanded);
+  const panel = $("channel-history-panel");
+  panel.setAttribute("aria-hidden", !expanded);
+  panel.inert = !expanded;
+  if (expanded) refreshChannelHistory();
+  else channelHistoryRequest++;
+}
+
+function resetChannelHistory() {
+  if (!channelHistoryToggle) return;
+  setChannelHistoryExpanded(false);
+  channelHistoryList.replaceChildren();
+  setChannelHistoryStatus("");
 }
 
 async function openChannel() {
@@ -660,11 +763,7 @@ function renderChannel() {
   const expired = Boolean(record && chainNow() > record.expiry);
   const auth = currentAuthorization();
   if (record) {
-    const detail = ["Channel #" + record.id, formatToken(record.deposit) + " mUSDC deposit"];
-    if (open) detail.push("Expires " + dateLabel(record.expiry));
-    if (status === "Closed") detail.push(formatToken(record.paid) + " mUSDC paid", formatToken(record.deposit - record.paid) + " mUSDC returned");
-    if (status === "Refunded") detail.push("Deposit returned to Client");
-    setText("channel-detail", detail.join(" · "));
+    setText("channel-detail", "Channel #" + record.id + " · " + channelDetails(record));
   } else {
     setText("channel-detail", profile === "client" ? "Open a payment channel above or load one by ID."
       : "Load the Client’s channel to settle a signed payment.");
@@ -688,6 +787,7 @@ function renderControls() {
   for (const action of ["save", "loadBooking", "loadChannel", "refresh"]) {
     actionButtons[action].disabled = busy || !connected;
   }
+  markLoadedChannel();
   for (const action of ["fund", "openChannel", "deploy", "sendEth"]) {
     actionButtons[action].disabled = busy || !clientReady;
   }
@@ -767,6 +867,7 @@ async function run(action) {
     busy = false;
     for (const control of controls) control.disabled = false;
     renderControls();
+    if (["openChannel", "settle", "refundChannel", "refresh"].includes(action)) refreshChannelHistory();
   }
 }
 
@@ -804,6 +905,9 @@ for (const form of document.querySelectorAll("[data-submit]")) {
 for (const button of profileButtons) {
   button.addEventListener("click", () => selectProfile(button.dataset.role));
 }
+channelHistoryToggle?.addEventListener("click", () => {
+  setChannelHistoryExpanded(channelHistoryToggle.getAttribute("aria-expanded") !== "true");
+});
 $("escrow-type").addEventListener("change", resetBooking);
 $("booking-id").addEventListener("input", resetBooking);
 $("channel-id").addEventListener("input", resetChannel);
@@ -825,7 +929,7 @@ window.setInterval(() => {
 }, 1000);
 if (provider) {
   const update = async () => {
-    try { await refreshWallet(); await refreshVisuals(); }
+    try { await refreshWallet(); await refreshVisuals(); await refreshChannelHistory(); }
     catch (error) { if (!busy) notice(errorMessage(error), "error"); }
   };
   provider.on?.("accountsChanged", update);

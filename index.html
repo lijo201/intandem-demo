@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=572ea3c4d871">
-  <script type="module" src="./app.js?v=066aef8e20d6"></script>
+  <link rel="stylesheet" href="./styles.css?v=8abed83731e5">
+  <script type="module" src="./app.js?v=8d6275db1413"></script>
 </head>
 <body>
   <header class="topbar">
@@ -126,7 +126,7 @@
           <section class="card record" id="manage-channel" aria-labelledby="manage-channel-title">
             <div class="record-top">
               <div class="card-heading">
-                <h3 id="manage-channel-title">Manage channel</h3>
+                <h3 id="manage-channel-title" tabindex="-1">Manage channel</h3>
                 <p id="channel-detail" aria-live="polite">Open a payment channel above or load one by ID.</p>
               </div>
               <span id="channel-status" class="tag">No channel loaded</span>
@@ -157,6 +157,20 @@
               <div class="action-row">
                 <p id="settle-hint"></p>
                 <button type="button" class="primary" data-action="settle" aria-describedby="settle-hint" disabled>Settle payment</button>
+              </div>
+            </div>
+            <div class="channel-history">
+              <button class="channel-history-toggle" id="channel-history-toggle" type="button" aria-expanded="false" aria-controls="channel-history-panel">
+                <span class="channel-history-icon" aria-hidden="true"></span>
+                See Previous Channel Payments
+              </button>
+              <div class="channel-history-panel" id="channel-history-panel" aria-hidden="true" inert>
+                <div class="channel-history-clip">
+                  <div class="channel-history-content">
+                    <p id="channel-history-status" class="detail" role="status" hidden></p>
+                    <ul class="channel-history-list" id="channel-history-list" role="list"></ul>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
