@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=d292a8c002bd">
-  <script type="module" src="./app.js?v=35ec8767aeee"></script>
+  <link rel="stylesheet" href="./styles.css?v=0a943be4baaa">
+  <script type="module" src="./app.js?v=6d433ad667e1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -203,5 +203,18 @@
     </details>
   </main>
   <footer>Anvil demo · Mock USDC</footer>
+  <dialog id="settlement-dialog" class="settlement-dialog" aria-labelledby="settlement-title" aria-describedby="settlement-description">
+    <h2 id="settlement-title">Settle and close channel?</h2>
+    <p id="settlement-description"></p>
+    <dl class="settlement-amounts">
+      <div><dt>Paid to Freelancer</dt><dd id="settlement-payout"></dd></div>
+      <div><dt>Returned to Client</dt><dd id="settlement-refund"></dd></div>
+    </dl>
+    <p id="settlement-remainder">Expecting another payment? Keep the channel open until the Client signs the final total.</p>
+    <form method="dialog" class="actions settlement-actions">
+      <button type="submit" value="keep-open" autofocus>Keep channel open</button>
+      <button type="submit" value="settle" class="primary">Settle and close</button>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -510,6 +510,41 @@ async function settleChannel() {
   notice("Recurring payment settled.", "success");
 }
 
+function confirmSettlement() {
+  if (busy || actionButtons.settle.disabled) return;
+  const record = channelRecord;
+  const auth = currentAuthorization();
+  if (!record || !auth) return;
+  const payout = BigInt(auth.amount);
+  const remainder = record.deposit - payout;
+  if (remainder < 0n) {
+    notice("The signed total exceeds the channel deposit. Load the channel again.", "error");
+    return;
+  }
+  const dialog = $("settlement-dialog");
+  const payoutLabel = formatToken(payout) + " mUSDC";
+  const refundLabel = formatToken(remainder) + " mUSDC";
+  const description = "Channel #" + record.id + " closes as soon as settlement confirms.";
+  if (!dialog) {
+    if (window.confirm(description + "\nPaid to Freelancer: " + payoutLabel + "\nReturned to Client: " + refundLabel)) run("settle");
+    return;
+  }
+  setText("settlement-description", description);
+  setText("settlement-payout", payoutLabel);
+  setText("settlement-refund", refundLabel);
+  $("settlement-remainder").hidden = remainder === 0n;
+  dialog.returnValue = "";
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue !== "settle") return;
+    if (channelRecord !== record || currentAuthorization() !== auth || actionButtons.settle.disabled) {
+      notice("The channel or wallet changed. Review the current settlement details.", "error");
+      return;
+    }
+    run("settle");
+  }, { once: true });
+  dialog.showModal();
+}
+
 async function refundChannel() {
   const id = currentChannel();
   await invoke("channel", "refundExpiredChannel(uint256)", [id], "client", "Refund expired channel",
@@ -712,7 +747,9 @@ for (const name of ["booking", "channel"]) {
   });
 }
 for (const button of Object.values(actionButtons)) {
-  if (button.type === "button") button.addEventListener("click", () => run(button.dataset.action));
+  if (button.type !== "button") continue;
+  const handler = button === actionButtons.settle ? confirmSettlement : () => run(button.dataset.action);
+  button.addEventListener("click", handler);
 }
 for (const form of document.querySelectorAll("[data-submit]")) {
   form.addEventListener("submit", (event) => {

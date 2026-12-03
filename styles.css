@@ -292,6 +292,29 @@ input::placeholder { color: #76767b; }
 .setup-body { padding: 1px 0 10px; color: var(--muted); font-size: .83rem; }
 .setup-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.settlement-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 23px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 16px 58px rgb(0 0 0 / .14);
+}
+.settlement-dialog::backdrop { background: rgb(25 25 27 / .28); }
+.settlement-dialog p { margin-top: 8px; color: var(--muted); font-size: .88rem; }
+.settlement-amounts { margin: 16px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.settlement-amounts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.settlement-amounts dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.settlement-actions { justify-content: flex-end; margin-top: 19px; }
 footer { padding-block: 0 19px; color: var(--muted); font-size: .76rem; }
 
 @media (max-width: 860px) {
