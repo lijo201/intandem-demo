@@ -6,7 +6,7 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=89a59d1f61ce">
+  <link rel="stylesheet" href="./styles.css?v=ca58fcb2acb5">
   <script type="module" src="./app.js?v=8d6275db1413"></script>
 </head>
 <body>
@@ -17,7 +17,6 @@
         <button class="profile" type="button" data-role="client" aria-pressed="true"><span class="avatar avatar-client" aria-hidden="true">C</span><span>Client</span></button>
         <button class="profile" type="button" data-role="freelancer" aria-pressed="false"><span class="avatar avatar-freelancer" aria-hidden="true">F</span><span>Freelancer</span></button>
       </div>
-      <span class="network" id="network">Anvil Local</span>
     </div>
   </header>
 
@@ -33,7 +32,13 @@
         </div>
 
         <section class="wallet" id="demo-wallets" data-ready="false" aria-labelledby="wallet-title" tabindex="-1">
-          <div class="side-heading"><h2 id="wallet-title">Demo wallets</h2><span class="connection" id="connection">Disconnected</span></div>
+          <div class="side-heading">
+            <h2 id="wallet-title">Demo wallets</h2>
+            <div class="wallet-status">
+              <span class="connection" id="connection">Disconnected</span>
+              <span class="network" id="network">Anvil Local</span>
+            </div>
+          </div>
           <div class="wallet-row">
             <span class="avatar avatar-client" aria-hidden="true">C</span>
             <div><strong>Client</strong><span id="client-wallet">Not connected</span></div>

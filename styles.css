@@ -115,24 +115,6 @@ button:disabled, button.primary:disabled {
   font-size: .73rem;
 }
 .profile[aria-pressed="true"] .avatar { background: var(--strong); color: white; }
-.network {
-  justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: .77rem;
-}
-.network::before, .connection::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--focus);
-}
-.network[data-tone="warning"]::before { background: #ad625e; }
-
 .hero {
   background: #252528;
   color: var(--wallet-ink);
@@ -360,8 +342,11 @@ input::placeholder { color: var(--muted); }
 .side-heading h2 { font-size: 1rem; }
 .wallet { min-width: 0; color: var(--wallet-ink); }
 .wallet .side-heading h2 { color: var(--wallet-red); font-size: 1.22rem; font-weight: 660; }
+.wallet-status { display: flex; align-items: center; gap: 9px; }
+.network { border-inline-start: 1px solid rgb(255 255 255 / .23); padding-inline-start: 9px; white-space: nowrap; color: var(--wallet-muted); font-size: .77rem; }
+.network[data-tone="warning"] { color: var(--wallet-red); }
 .connection { display: inline-flex; align-items: center; gap: 7px; color: var(--wallet-muted); font-size: .94rem; font-weight: 620; white-space: nowrap; }
-.connection::before { width: 8px; height: 8px; background: #a7a2a7; flex: none; }
+.connection::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #a7a2a7; flex: none; }
 .connection[data-tone="success"] { color: var(--wallet-ink); }
 .connection[data-tone="success"]::before { background: var(--wallet-red); }
 .wallet-row {
@@ -448,7 +433,6 @@ footer { padding-block: 0 19px; color: var(--muted); font-size: .76rem; }
   .top-inner { grid-template-columns: 1fr auto; min-height: 62px; gap: 7px; }
   .brand { gap: 6px; font-size: 1.15rem; }
   .brand img { width: 24px; }
-  .network { display: none; }
   .profile { font-size: .74rem; }
   .profile .avatar { width: 24px; height: 24px; }
   .booking-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
