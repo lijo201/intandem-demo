@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
+  <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="top-inner">
-      <a href="./" class="brand" aria-label="InTandem home"><span class="brand-mark" aria-hidden="true"><i></i><i></i></span>InTandem<span class="brand-dot">.</span></a>
+      <a href="./" class="brand" aria-label="InTandem home"><img src="./assets/intandem-mark.png" width="144" height="95" alt="">InTandem</a>
       <div class="profiles" role="group" aria-label="Switch demo profile">
         <button class="profile" type="button" data-role="client" aria-pressed="true"><span class="avatar avatar-client" aria-hidden="true">C</span><span>Client</span></button>
         <button class="profile" type="button" data-role="freelancer" aria-pressed="false"><span class="avatar avatar-freelancer" aria-hidden="true">F</span><span>Freelancer</span></button>
@@ -47,15 +48,8 @@
             <h2>Booking escrow</h2>
             <p>Funds stay in escrow until a payout or refund is confirmed.</p>
           </div>
-          <div class="flow" aria-label="Booking steps">
-            <span>Fund booking</span><span>Submit work</span><span>Release payment</span>
-          </div>
-
           <form class="card create-card" data-profile="client" data-submit="fund">
-            <div class="card-heading">
-              <h3>New booking</h3>
-              <p>Set the amount and work deadline, then deposit funds into escrow.</p>
-            </div>
+            <h3>New booking</h3>
             <div class="fields booking-fields">
               <label>Amount (mUSDC)<input id="booking-amount" inputmode="decimal" value="100" required></label>
               <label>Work deadline (seconds)<input id="booking-duration" type="number" min="1" step="1" value="3600" required></label>
@@ -80,22 +74,22 @@
 
             <div class="record-actions" data-profile="client">
               <div class="action-row">
-                <div><h4>Release payment</h4><p id="approveWork-hint"></p></div>
+                <p id="approveWork-hint"></p>
                 <button type="button" class="primary" data-action="approveWork" aria-describedby="approveWork-hint" disabled>Release payment</button>
               </div>
               <div class="action-row">
-                <div><h4>Refund booking</h4><p id="refundClient-hint"></p></div>
+                <p id="refundClient-hint"></p>
                 <button type="button" data-action="refundClient" aria-describedby="refundClient-hint" disabled>Refund booking</button>
               </div>
             </div>
             <div class="record-actions" data-profile="freelancer" hidden>
               <form class="action-row submit-row" data-submit="submitWork">
-                <div><h4>Submit work</h4><p id="submitWork-hint"></p></div>
+                <p id="submitWork-hint"></p>
                 <label>Work hash<input id="work-hash" autocomplete="off" spellcheck="false" value="0x0000000000000000000000000000000000000000000000000000000000000001" required></label>
                 <button type="submit" class="primary" data-action="submitWork" aria-describedby="submitWork-hint" disabled>Submit work</button>
               </form>
               <div class="action-row">
-                <div><h4>Claim payment</h4><p id="claimPayment-hint"></p></div>
+                <p id="claimPayment-hint"></p>
                 <button type="button" data-action="claimPayment" aria-describedby="claimPayment-hint" disabled>Claim payment</button>
               </div>
             </div>
@@ -107,10 +101,6 @@
             <h2>Payment channel</h2>
             <p>Authorize a running total off-chain, then settle it in one transaction.</p>
           </div>
-          <div class="flow" aria-label="Recurring payment steps">
-            <span>Open channel</span><span>Authorize payment</span><span>Settle payment</span>
-          </div>
-
           <form class="card create-card" data-profile="client" data-submit="openChannel">
             <div class="card-heading">
               <h3>New payment channel</h3>
@@ -138,18 +128,18 @@
             <p class="authorization" id="authorization" aria-live="polite" hidden></p>
             <div class="record-actions" data-profile="client">
               <form class="action-row submit-row" data-submit="sign">
-                <div><h4>Authorize payment</h4><p id="sign-hint"></p></div>
+                <p id="sign-hint"></p>
                 <label>Total payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60" required></label>
                 <button type="submit" class="primary" data-action="sign" aria-describedby="sign-hint" disabled>Sign authorization</button>
               </form>
               <div class="action-row">
-                <div><h4>Refund deposit</h4><p id="refundChannel-hint"></p></div>
+                <p id="refundChannel-hint"></p>
                 <button type="button" data-action="refundChannel" aria-describedby="refundChannel-hint" disabled>Refund deposit</button>
               </div>
             </div>
             <div class="record-actions" data-profile="freelancer" hidden>
               <div class="action-row">
-                <div><h4>Settle payment</h4><p id="settle-hint"></p></div>
+                <p id="settle-hint"></p>
                 <button type="button" class="primary" data-action="settle" aria-describedby="settle-hint" disabled>Settle payment</button>
               </div>
             </div>
@@ -170,7 +160,7 @@
             <div><strong>Freelancer</strong><span id="freelancer-wallet">Not connected</span></div>
             <strong class="wallet-amount" id="freelancer-balance">—</strong>
           </div>
-          <button type="button" class="primary" data-action="connect" id="connect">Connect MetaMask</button>
+          <button type="button" data-action="connect" id="connect">Connect MetaMask</button>
           <p class="detail" id="wallet-hint">Connect both demo accounts in MetaMask to switch between roles.</p>
           <a class="setup-link" href="#wallet-setup">Wallet and contract setup</a>
         </section>
@@ -202,6 +192,6 @@
       </div>
     </details>
   </main>
-  <footer><strong>InTandem</strong><span>Anvil demo · Mock USDC</span></footer>
+  <footer>Anvil demo · Mock USDC</footer>
 </body>
 </html>
