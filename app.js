@@ -994,6 +994,57 @@ function selectProfile(role) {
   renderControls();
 }
 
+async function enterWorkspace(button) {
+  const screen = $("profile-screen");
+  if (screen.dataset.entering === "true" || screen.hidden) return;
+
+  const role = button.dataset.entryProfile;
+  screen.dataset.entering = "true";
+  selectProfile(role);
+
+  const workspace = $("workspace");
+  const content = $("profile-screen-content");
+  const portrait = button.querySelector(".role-portrait");
+  const shouldAnimate = typeof portrait.animate === "function" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  workspace.hidden = false;
+  let flying;
+  try {
+    if (!shouldAnimate) return;
+    const start = portrait.getBoundingClientRect();
+    const bounds = screen.getBoundingClientRect();
+    const dx = bounds.left + (bounds.width - start.width) / 2 - start.left;
+    const dy = bounds.top + (bounds.height - start.height) / 2 - start.top;
+    const destination = "translate(" + dx + "px, " + dy + "px)";
+    flying = portrait.cloneNode();
+    flying.classList.add("portrait-flight");
+    Object.assign(flying.style, {
+      left: start.left + "px", top: start.top + "px",
+      width: start.width + "px", height: start.height + "px"
+    });
+    screen.append(flying);
+    portrait.style.visibility = "hidden";
+
+    const animations = [
+      content.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards" }),
+      flying.animate([
+        { transform: "translate(0, 0) scale(1)", offset: 0, easing: "cubic-bezier(.23, .72, .24, 1)" },
+        { transform: destination + " scale(1.33)", offset: .66 },
+        { transform: destination + " scale(1.55)", offset: 1 }
+      ], { duration: 640, fill: "forwards" }),
+      screen.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, delay: 360, fill: "forwards" })
+    ];
+    await Promise.allSettled(animations.map((animation) => animation.finished));
+  } finally {
+    flying?.remove();
+    portrait.style.visibility = "";
+    screen.hidden = true;
+    workspace.inert = false;
+    $("workspace-title").focus({ preventScroll: true });
+  }
+}
+
 const actions = {
   connect, save: saveAddresses, deploy: deployContracts, deployChannel: deployPaymentChannel, sendEth,
   fund, loadBooking, submitWork,
@@ -1080,6 +1131,9 @@ for (const form of document.querySelectorAll("[data-submit]")) {
 }
 for (const button of profileButtons) {
   button.addEventListener("click", () => selectProfile(button.dataset.role));
+}
+for (const button of document.querySelectorAll("[data-entry-profile]")) {
+  button.addEventListener("click", () => enterWorkspace(button));
 }
 channelHistoryToggle?.addEventListener("click", () => {
   setChannelHistoryExpanded(channelHistoryToggle.getAttribute("aria-expanded") !== "true");
