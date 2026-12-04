@@ -10,7 +10,6 @@
   --strong: #483537;
   --strong-hover: #62474a;
   --focus: #915e61;
-  --wallet-red: #f2a19a;
   --wallet-ink: #faf9f9;
   --wallet-muted: #cecace;
   --radius-control: 14px;
@@ -183,17 +182,12 @@ button:disabled, button.primary:disabled {
 .hero-inner { padding-block: clamp(43px, 6vw, 78px); }
 .workspace-body { padding-block: clamp(20px, 3.8vw, 42px) 30px; }
 .hero h1 {
-  font-size: clamp(2.15rem, 5.5vw, 3.75rem);
+  font-size: clamp(2.4rem, 7.1vw, 4.75rem);
   line-height: 1.08;
   font-weight: 700;
-  color: var(--wallet-red);
+  color: #e1dfe1;
 }
-.hero-balance {
-  display: grid;
-  gap: 4px;
-  margin-top: clamp(20px, 3vw, 35px);
-}
-.hero-balance span { color: var(--wallet-muted); font-size: .86rem; }
+.hero-balance { margin-top: clamp(20px, 3vw, 35px); }
 .balance-value {
   display: flex;
   align-items: baseline;
@@ -208,7 +202,7 @@ button:disabled, button.primary:disabled {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.balance-value > span { white-space: nowrap; }
+.balance-value > span { color: var(--wallet-muted); font-size: .86rem; white-space: nowrap; }
 
 .dashboard {
   display: grid;
