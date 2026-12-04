@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=30eeeb32139a">
-  <script type="module" src="./app.js?v=b7308839d7f7"></script>
+  <link rel="stylesheet" href="./styles.css?v=94883ee88299">
+  <script type="module" src="./app.js?v=5e331a768435"></script>
 </head>
 <body>
   <section class="profile-screen" id="profile-screen" aria-labelledby="profile-screen-title">
@@ -36,7 +36,7 @@
     <header class="topbar">
       <div class="top-inner">
         <a href="./" class="brand" aria-label="InTandem home"><img src="./assets/intandem-mark.png" width="144" height="95" alt=""><span class="brand-name">InTandem</span></a>
-        <div class="profiles" role="group" aria-label="Switch demo profile">
+        <div class="profiles sliding-selection" role="group" aria-label="Switch demo profile">
           <button class="profile" type="button" data-role="client" aria-pressed="true"><span class="avatar role-portrait portrait-client" aria-hidden="true"></span><span>Client</span></button>
           <button class="profile" type="button" data-role="freelancer" aria-pressed="false"><span class="avatar role-portrait portrait-freelancer" aria-hidden="true"></span><span>Freelancer</span></button>
         </div>
@@ -49,49 +49,24 @@
     <main>
       <section class="hero" aria-labelledby="workspace-title">
         <div class="hero-inner">
-          <div class="hero-main">
-            <h1 id="workspace-title" tabindex="-1">Client workspace</h1>
-            <div class="hero-balance">
-              <span id="hero-balance-label">Client balance</span>
-              <p class="balance-value"><strong id="hero-balance">—</strong><span>Mock USDC</span></p>
-            </div>
+          <h1 id="workspace-title" tabindex="-1">Welcome, Client!</h1>
+          <div class="hero-balance">
+            <span id="hero-balance-label">Client balance</span>
+            <p class="balance-value"><strong id="hero-balance">—</strong><span>Mock USDC</span></p>
           </div>
-
-          <section class="wallet" id="demo-wallets" data-ready="false" aria-labelledby="wallet-title" tabindex="-1">
-            <div class="side-heading">
-              <h2 id="wallet-title">Demo wallets</h2>
-              <div class="wallet-status">
-                <span class="connection" id="connection">Disconnected</span>
-                <span class="network" id="network">Anvil Local</span>
-              </div>
-            </div>
-            <div class="wallet-row" data-wallet-role="client">
-              <span class="avatar role-portrait portrait-client" aria-hidden="true"></span>
-              <div><strong>Client</strong><span id="client-wallet">Not connected</span></div>
-              <strong class="wallet-amount" id="client-balance">—</strong>
-            </div>
-            <div class="wallet-row" data-wallet-role="freelancer">
-              <span class="avatar role-portrait portrait-freelancer" aria-hidden="true"></span>
-              <div><strong>Freelancer</strong><span id="freelancer-wallet">Not connected</span></div>
-              <strong class="wallet-amount" id="freelancer-balance">—</strong>
-            </div>
-            <div class="wallet-actions">
-              <button type="button" data-action="connect" id="connect">Connect MetaMask</button>
-            </div>
-            <p class="detail" id="wallet-hint">Connect both demo accounts in MetaMask.</p>
-          </section>
         </div>
       </section>
 
       <div class="workspace-body">
+        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <div class="payment-navigation">
+          <div class="tabs sliding-selection" role="tablist" aria-label="Payment type">
+            <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single payment</button>
+            <button class="tab" type="button" role="tab" id="channel-tab" aria-selected="false" aria-controls="channel-panel" tabindex="-1">Recurring payment</button>
+          </div>
+        </div>
         <div class="dashboard">
           <section class="workbench" aria-label="Payments">
-            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-            <div class="tabs" role="tablist" aria-label="Payment type">
-              <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single payment</button>
-              <button class="tab" type="button" role="tab" id="channel-tab" aria-selected="false" aria-controls="channel-panel" tabindex="-1">Recurring payment</button>
-            </div>
-
             <section class="workspace-panel" id="booking-panel" role="tabpanel" aria-labelledby="booking-tab">
               <div class="payment-tools">
                 <details class="payment-tool" id="booking-create" data-profile="client" open>
@@ -293,19 +268,44 @@
           <button class="settings-close" type="submit" aria-label="Close setup" autofocus>×</button>
         </form>
       </header>
-      <p id="setup-description">Deploy with the Client wallet or enter existing Anvil addresses.</p>
-      <div class="fields setup-fields">
-        <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
-        <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
-        <label>MockUSDC<input id="token" autocomplete="off" spellcheck="false"></label>
-        <label>Standard booking escrow<input id="escrow" autocomplete="off" spellcheck="false"></label>
-        <label>Demo booking escrow<input id="testEscrow" autocomplete="off" spellcheck="false"></label>
-        <label>Payment channel<input id="channel" autocomplete="off" spellcheck="false"></label>
-      </div>
-      <div class="actions">
-        <button type="button" data-action="save">Use these addresses</button>
-        <button type="button" data-action="deploy" class="primary">Deploy demo contracts</button>
-        <button type="button" data-action="sendEth">Send 0.01 test ETH</button>
+      <section class="wallet" id="demo-wallets" data-ready="false" aria-labelledby="wallet-title" tabindex="-1">
+        <div class="side-heading">
+          <h2 id="wallet-title">Demo wallets</h2>
+          <div class="wallet-status">
+            <span class="connection" id="connection">Disconnected</span>
+            <span class="network" id="network">Anvil Local</span>
+          </div>
+        </div>
+        <div class="wallet-row" data-wallet-role="client">
+          <span class="avatar role-portrait portrait-client" aria-hidden="true"></span>
+          <div><strong>Client</strong><span id="client-wallet">Not connected</span></div>
+          <strong class="wallet-amount" id="client-balance">—</strong>
+        </div>
+        <div class="wallet-row" data-wallet-role="freelancer">
+          <span class="avatar role-portrait portrait-freelancer" aria-hidden="true"></span>
+          <div><strong>Freelancer</strong><span id="freelancer-wallet">Not connected</span></div>
+          <strong class="wallet-amount" id="freelancer-balance">—</strong>
+        </div>
+        <div class="wallet-actions">
+          <button type="button" data-action="connect" id="connect">Connect MetaMask</button>
+        </div>
+        <p class="detail" id="wallet-hint">Connect both demo accounts in MetaMask.</p>
+      </section>
+      <div class="settings-contracts">
+        <p id="setup-description">Deploy with the Client wallet or enter existing Anvil addresses.</p>
+        <div class="fields setup-fields">
+          <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
+          <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
+          <label>MockUSDC<input id="token" autocomplete="off" spellcheck="false"></label>
+          <label>Standard booking escrow<input id="escrow" autocomplete="off" spellcheck="false"></label>
+          <label>Demo booking escrow<input id="testEscrow" autocomplete="off" spellcheck="false"></label>
+          <label>Payment channel<input id="channel" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <div class="actions">
+          <button type="button" data-action="save">Use these addresses</button>
+          <button type="button" data-action="deploy" class="primary">Deploy demo contracts</button>
+          <button type="button" data-action="sendEth">Send 0.01 test ETH</button>
+        </div>
       </div>
       <p id="setup-notice" class="notice" role="status" aria-live="polite" hidden></p>
     </dialog>
