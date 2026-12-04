@@ -37,6 +37,7 @@ let busy = false;
 let bookingRecord;
 let channelRecord;
 let renderedAuthorization;
+let renderedWork;
 let channelHistoryRequest = 0;
 let blockTimestamp = 0n;
 let clockReadAt = 0;
@@ -441,7 +442,7 @@ function authKey(id) {
 
 function channelAuthorizations(saved, client) {
   if (!sameAddress(saved?.client, client)) return [];
-  return saved.history ?? [saved];
+  return saved.history ?? (saved.signature ? [saved] : []);
 }
 
 function currentAuthorization() {
@@ -589,6 +590,62 @@ async function verifyAuthorization(address, id, amount, signature) {
   if (uint(valid) !== 1n) throw new Error("The signature did not verify for this Client, channel and amount.");
 }
 
+function workChannelIdentity(record) {
+  return [authKey(record.id), record.client, record.freelancer, record.deposit, record.expiry].join(":");
+}
+
+function channelWork(saved, record) {
+  return saved?.work?.channel === workChannelIdentity(record) ? saved.work.submissions : [];
+}
+
+function pendingChannelWork(saved, record, id) {
+  const submitted = channelWork(saved, record).some((work) => work.id === id);
+  const approved = channelAuthorizations(saved, record.client).some((auth) => auth.submissionId === id);
+  if (!submitted || approved) throw new Error("This submission is no longer pending. Choose another submission.");
+}
+
+function saveChannelEntry(key, entry) {
+  const next = { ...signatures, [key]: entry };
+  localStorage.setItem(signatureKey, JSON.stringify(next));
+  signatures = next;
+}
+
+function withChannelStorage(update) {
+  return navigator.locks ? navigator.locks.request(signatureKey, update) : update();
+}
+
+async function submitChannelWork() {
+  const freelancer = requireRole("freelancer");
+  const id = currentChannel();
+  const address = requireContract("channel");
+  const key = authKey(id);
+  const input = $("channel-work-reference");
+  const reference = input.value.trim();
+  if (!reference || reference.length > input.maxLength) {
+    throw new Error("Enter a work reference within " + input.maxLength + " characters.");
+  }
+
+  await withChannelStorage(async () => {
+    const record = await readChannel(address, id);
+    if (!sameAddress(record.freelancer, freelancer) || record.status !== "Open" || chainNow() > record.expiry) {
+      throw new Error("Load an open, unexpired channel assigned to the demo Freelancer.");
+    }
+    signatures = load(signatureKey);
+    const saved = signatures[key];
+    const submissions = channelWork(saved, record);
+    const submission = { id: window.crypto.randomUUID(), reference, submittedAt: Date.now() };
+    saveChannelEntry(key, {
+      ...saved,
+      work: { channel: workChannelIdentity(record), submissions: [...submissions, submission] }
+    });
+  });
+
+  input.value = "";
+  addActivity("Submit recurring work", "Freelancer submitted work for channel #" + id, "Off-chain");
+  renderChannel();
+  notice("Work submitted. Switch to Client to review it and sign a payment.", "success");
+}
+
 async function signAuthorization() {
   const client = requireRole("client");
   const id = currentChannel();
@@ -598,13 +655,17 @@ async function signAuthorization() {
   const key = authKey(id);
   const previousTotal = BigInt(currentAuthorization()?.amount ?? 0);
   const total = previousTotal + added;
+  const selection = $("channel-work-selection");
+  const submissionId = selection.value;
+  if (selection.required && !submissionId) throw new Error("Select the work you want to approve.");
 
-  const signAndSave = async () => {
+  await withChannelStorage(async () => {
     const record = await readChannel(address, id);
     if (!sameAddress(record.client, client) || record.status !== "Open" || chainNow() > record.expiry) {
       throw new Error("Load an open, unexpired channel owned by the demo Client.");
     }
     authorizationHistoryForSigning(key, client, previousTotal);
+    if (submissionId) pendingChannelWork(signatures[key], record, submissionId);
     if (total > record.deposit) {
       const remaining = record.deposit > previousTotal ? record.deposit - previousTotal : 0n;
       throw new Error("Only " + formatToken(remaining) + " mUSDC remains available to authorize.");
@@ -616,23 +677,23 @@ async function signAuthorization() {
     await verifyAuthorization(address, id, total, signature);
 
     const history = authorizationHistoryForSigning(key, client, previousTotal);
+    if (submissionId) pendingChannelWork(signatures[key], record, submissionId);
     const authorization = {
-      amount: total.toString(), paymentAmount: added.toString(), signature, client, signedAt: Date.now()
+      amount: total.toString(), paymentAmount: added.toString(), signature, client, signedAt: Date.now(),
+      ...(submissionId ? { submissionId } : {})
     };
-    const next = { ...signatures, [key]: { ...authorization, history: [...history, authorization] } };
-    localStorage.setItem(signatureKey, JSON.stringify(next));
-    signatures = next;
-  };
-
-  if (navigator.locks) await navigator.locks.request(signatureKey, signAndSave);
-  else await signAndSave();
+    const work = signatures[key]?.work;
+    saveChannelEntry(key, { ...authorization, history: [...history, authorization], ...(work ? { work } : {}) });
+  });
 
   const addedLabel = formatToken(added) + " mUSDC";
   const totalLabel = formatToken(total) + " mUSDC";
   $("channel-amount").value = "";
-  addActivity("Sign authorization", "Client added " + addedLabel + " to channel #" + id + " · " + totalLabel + " total", "Off-chain");
+  addActivity(submissionId ? "Approve recurring work" : "Sign authorization",
+    "Client added " + addedLabel + " to channel #" + id + " · " + totalLabel + " total", "Off-chain");
   renderChannel();
-  notice("Payment authorized. Total available to settle is " + totalLabel + ".", "success");
+  notice((submissionId ? "Work approved and payment authorized." : "Payment authorized.") +
+    " Total available to settle is " + totalLabel + ".", "success");
 }
 
 async function settleChannel() {
@@ -776,6 +837,57 @@ function renderBooking() {
         : "You can claim after " + dateLabel(record.claimTime) + ".");
 }
 
+function renderChannelWork(record) {
+  const identity = record && workChannelIdentity(record);
+  const saved = record && signatures[authKey(record.id)];
+  if (renderedWork && renderedWork.identity === identity && renderedWork.saved === saved) {
+    return renderedWork.pending;
+  }
+
+  const submissions = record ? channelWork(saved, record).slice().reverse() : [];
+  const approvals = new Map(channelAuthorizations(saved, record?.client)
+    .filter((auth) => auth.submissionId)
+    .map((auth) => [auth.submissionId, auth]));
+  const pending = submissions.filter((work) => !approvals.has(work.id));
+  const select = $("channel-work-selection");
+  const list = $("channel-work-list");
+  const selected = renderedWork?.identity === identity ? select.value : "";
+
+  list.replaceChildren(...submissions.map((work) => {
+    const row = document.createElement("li");
+    const info = document.createElement("div");
+    const reference = document.createElement("span");
+    reference.className = "work-reference";
+    reference.textContent = work.reference;
+    const date = document.createElement("time");
+    date.className = "detail";
+    date.dateTime = new Date(work.submittedAt).toISOString();
+    date.textContent = dateLabel(Math.floor(work.submittedAt / 1000));
+    info.append(reference, date);
+    const status = document.createElement("strong");
+    const approval = approvals.get(work.id);
+    status.textContent = approval ? "Approved · " + formatToken(approval.paymentAmount) + " mUSDC" : "Awaiting approval";
+    row.append(info, status);
+    return row;
+  }));
+
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = "Select a submission";
+  select.replaceChildren(placeholder, ...pending.map((work) => {
+    const option = document.createElement("option");
+    option.value = work.id;
+    option.textContent = work.reference + " · " + dateLabel(Math.floor(work.submittedAt / 1000));
+    return option;
+  }));
+  select.value = pending.some((work) => work.id === selected) ? selected : "";
+  select.required = pending.length > 0;
+  $("channel-work-choice").hidden = !select.required;
+  $("channel-work").hidden = !submissions.length;
+  renderedWork = { identity, saved, pending };
+  return pending;
+}
+
 function renderChannel() {
   const record = channelRecord;
   const status = record?.status;
@@ -786,17 +898,26 @@ function renderChannel() {
     setText("channel-detail", "Channel #" + record.id + " · " + channelDetails(record));
   } else {
     setText("channel-detail", profile === "client" ? "Open a payment channel above or load one by ID."
-      : "Load the Client’s channel to settle a signed payment.");
+      : "Load the Client’s channel to submit work or settle a signed payment.");
   }
   stateTag("channel-status", status ?? "No channel loaded");
   renderAuthorizationHistory(record, auth);
+  const pending = renderChannelWork(record);
   const remaining = record ? record.deposit - BigInt(auth?.amount ?? 0) : 0n;
   let signHint = "Available while the channel is open and unexpired.";
   if (open && !expired) {
-    signHint = remaining > 0n ? "Add another payment. " + formatToken(remaining) + " mUSDC remains available to authorize."
+    const nextStep = pending.length ? "Choose work to approve and enter its payment amount." : "Add another payment.";
+    signHint = remaining > 0n ? nextStep + " " + formatToken(remaining) + " mUSDC remains available to authorize."
       : "The full deposit is authorized and ready to settle.";
   }
-  recordAction("sign", "client", record, open && !expired && remaining > 0n, signHint);
+  const canSign = open && !expired && remaining > 0n;
+  $("channel-work-selection").disabled = busy || !canSign;
+  const signLabel = pending.length ? "Approve work & sign" : "Sign authorization";
+  if (actionButtons.sign.textContent !== signLabel) actionButtons.sign.textContent = signLabel;
+  recordAction("sign", "client", record, canSign, signHint);
+  recordAction("submitChannelWork", "freelancer", record, open && !expired,
+    open && !expired ? "Add a milestone name, deliverable reference, or link for the Client to review."
+      : "Load an open, unexpired channel to submit work.");
   recordAction("refundChannel", "client", record, open && expired,
     open && expired ? "The channel expired. Return the remaining deposit to the Client."
       : "Available after an unsettled channel expires.");
@@ -855,7 +976,7 @@ const actions = {
   approveWork: () => completeBooking("approveWork", "client", "Release payment"),
   claimPayment: () => completeBooking("claimPayment", "freelancer", "Claim payment"),
   refundClient: () => completeBooking("refundClient", "client", "Refund booking"),
-  openChannel, loadChannel, sign: signAuthorization, settle: settleChannel, refundChannel,
+  openChannel, loadChannel, submitChannelWork, sign: signAuthorization, settle: settleChannel, refundChannel,
   refresh: async () => {
     requireNetwork();
     await Promise.all([

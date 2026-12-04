@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=389ad7b18b4a">
-  <script type="module" src="./app.js?v=bb2f71f935f3"></script>
+  <link rel="stylesheet" href="./styles.css?v=bd658bf76685">
+  <script type="module" src="./app.js?v=f18a620ad7b5"></script>
 </head>
 <body>
   <header class="topbar">
@@ -175,6 +175,13 @@
                 <label>Channel ID<input id="channel-id" type="number" min="1" step="1" placeholder="1" required></label>
                 <button type="submit" data-action="loadChannel">Load channel</button>
               </form>
+              <section class="authorization" id="channel-work" aria-labelledby="channel-work-title" hidden>
+                <div class="authorization-heading">
+                  <h4 id="channel-work-title">Work submissions</h4>
+                  <span>Saved in this browser</span>
+                </div>
+                <ol id="channel-work-list" aria-label="Newest submission first" aria-live="polite" role="list"></ol>
+              </section>
               <section class="authorization" id="authorization" aria-labelledby="authorization-title" hidden>
                 <div class="authorization-heading">
                   <h4 id="authorization-title">Signed authorizations</h4>
@@ -185,6 +192,11 @@
               <div class="record-actions" data-profile="client">
                 <form class="action-row submit-row" data-submit="sign">
                   <p id="sign-hint"></p>
+                  <label id="channel-work-choice" hidden>Work to approve
+                    <span class="select-control">
+                      <select id="channel-work-selection"></select>
+                    </span>
+                  </label>
                   <label>Additional payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60" required></label>
                   <button type="submit" class="primary" data-action="sign" aria-describedby="sign-hint" disabled>Sign authorization</button>
                 </form>
@@ -194,6 +206,11 @@
                 </div>
               </div>
               <div class="record-actions" data-profile="freelancer" hidden>
+                <form class="action-row submit-row" data-submit="submitChannelWork">
+                  <p id="submitChannelWork-hint"></p>
+                  <label>Work reference<input id="channel-work-reference" maxlength="200" placeholder="e.g. First draft or a deliverable link" required></label>
+                  <button type="submit" class="primary" data-action="submitChannelWork" aria-describedby="submitChannelWork-hint" disabled>Submit work</button>
+                </form>
                 <div class="action-row">
                   <p id="settle-hint"></p>
                   <button type="button" class="primary" data-action="settle" aria-describedby="settle-hint" disabled>Settle payment</button>

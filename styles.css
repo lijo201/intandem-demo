@@ -272,7 +272,7 @@ input::placeholder { color: var(--muted); }
 }
 .action-row:last-child { padding-bottom: 0; }
 .action-row.channel-refund-row { padding-block: 13px; border-bottom: 1px solid var(--line); }
-.submit-row > p { grid-column: 1 / -1; }
+.submit-row > p, #channel-work-choice { grid-column: 1 / -1; }
 .submit-row > button { align-self: end; }
 #work-hash, .setup-fields input { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .8rem; }
 .authorization {
@@ -294,6 +294,9 @@ input::placeholder { color: var(--muted); }
 .authorization li { padding: 8px 0; border-top: 1px solid var(--line); }
 .authorization li:last-child { padding-bottom: 0; }
 .authorization li strong { margin-inline-start: auto; font-size: .85rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#channel-work li > div { min-width: 0; flex: 1 1 12rem; }
+#channel-work time { display: block; }
+.work-reference { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .authorization-latest { background: var(--surface-deeper); color: var(--strong); }
 
 .channel-history {
