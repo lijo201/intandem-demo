@@ -574,6 +574,13 @@ body:has(.settings-dialog[open]) { overflow: hidden; }
   border-top: 1px solid var(--line);
 }
 .setup-fields { gap: 12px 15px; margin: 16px 0; }
+.setup-fields input {
+  border: 0;
+  background: rgb(72 53 55 / .06);
+}
+@media (forced-colors: active) {
+  .setup-fields input { border: 1px solid ButtonText; }
+}
 #setup-notice { margin: 12px 0 0; }
 @media (prefers-reduced-motion: no-preference) {
   .settings-dialog[open] { animation: settings-enter .2s ease-out both; }
