@@ -202,7 +202,10 @@ button:disabled, button.primary:disabled {
   border-radius: clamp(22px, 3vw, 34px);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 0 29px 3px rgb(255 255 255 / .16), 0 24px 48px rgb(0 0 0 / .36);
+  box-shadow:
+    0 0 18px 4px rgb(255 255 255 / .34),
+    0 0 36px 3px rgb(255 255 255 / .14),
+    0 24px 48px rgb(0 0 0 / .36);
 }
 .workspace-body input, .workspace-body .select-control select {
   border: 0;
