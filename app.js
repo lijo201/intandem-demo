@@ -7,6 +7,7 @@ import {
 const $ = (id) => document.getElementById(id);
 const configKey = "intandem.demo.config.v1";
 const signatureKey = "intandem.demo.signatures.v1";
+const channelNamePrefix = "intandem.demo.channelName.v1:";
 const defaults = {
   client: "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
   freelancer: "0x70997970c51812dc3a010c7d01b50e0d17dc79c8",
@@ -30,6 +31,8 @@ const actionButtons = Object.fromEntries(Array.from(document.querySelectorAll("[
 const profileButtons = document.querySelectorAll(".profile");
 const walletSetup = $("wallet-setup");
 const settingsTrigger = $("settings-trigger");
+const channelNameTrigger = $("channel-name-trigger");
+const channelNameDialog = $("channel-name-dialog");
 const channelHistoryToggle = $("channel-history-toggle");
 const channelHistoryList = $("channel-history-list");
 let profile = "client";
@@ -38,6 +41,7 @@ let network = "";
 let busy = false;
 let bookingRecord;
 let channelRecord;
+let channelBeingNamed;
 let renderedAuthorization;
 let renderedWork;
 let channelHistoryRequest = 0;
@@ -523,9 +527,11 @@ function renderChannelHistory(records) {
     button.type = "button";
     button.className = "channel-history-record";
     button.dataset.channelId = record.id.toString();
-    title.textContent = "Channel #" + record.id;
+    const label = "Channel #" + record.id;
+    const name = channelName(record);
+    title.textContent = name || label;
     summary.className = "detail";
-    summary.textContent = channelDetails(record);
+    summary.textContent = (name ? label + " · " : "") + channelDetails(record);
     status.className = "tag";
     status.textContent = record.status;
     details.append(title, summary);
@@ -585,14 +591,28 @@ function resetChannelHistory() {
 }
 
 async function openChannel() {
+  const nameInput = $("new-channel-name");
+  const name = readChannelName(nameInput);
   const amount = tokenAmount($("channel-deposit").value.trim());
   const duration = positiveInteger($("channel-duration").value, "Channel expiry");
   if (amount === 0n) throw new Error("The channel deposit must be greater than zero.");
   await approveAllowance("channel", amount);
   const receipt = await invoke("channel", "openChannel(address,uint256,uint256)", [configs.freelancer, amount, duration],
     "client", "Open channel", "Client deposited " + formatToken(amount) + " mUSDC");
-  $("channel-id").value = creationId(receipt, topics.ChannelOpened, requireContract("channel"));
+  const id = creationId(receipt, topics.ChannelOpened, requireContract("channel"));
+  $("channel-id").value = id;
   await loadChannel();
+  if (name) {
+    try {
+      if (channelRecord?.id.toString() !== id) throw new Error("Channel record is unavailable.");
+      saveChannelName(channelRecord, name);
+      renderChannel();
+    } catch {
+      notice("Channel #" + id + " opened. The name could not be saved in this browser.", "error");
+      return;
+    }
+  }
+  nameInput.value = "";
   notice("Payment channel opened.", "success");
 }
 
@@ -601,12 +621,43 @@ async function verifyAuthorization(address, id, amount, signature) {
   if (uint(valid) !== 1n) throw new Error("The signature did not verify for this Client, channel and amount.");
 }
 
-function workChannelIdentity(record) {
+function channelIdentity(record) {
   return [authKey(record.id), record.client, record.freelancer, record.deposit, record.expiry].join(":");
 }
 
+function channelNameKey(record) {
+  return channelNamePrefix + channelIdentity(record);
+}
+
+function channelName(record) {
+  try { return localStorage.getItem(channelNameKey(record)) ?? ""; }
+  catch { return ""; }
+}
+
+function readChannelName(input) {
+  const name = input.value.trim();
+  if (name.length > input.maxLength) {
+    throw new Error("Use " + input.maxLength + " characters or fewer.");
+  }
+  return name;
+}
+
+function saveChannelName(record, name) {
+  const key = channelNameKey(record);
+  if (name) localStorage.setItem(key, name);
+  else localStorage.removeItem(key);
+}
+
+function showChannelNameDialog() {
+  if (busy || channelNameDialog.open || !channelRecord || channelNameTrigger.hidden) return;
+  channelBeingNamed = channelRecord;
+  $("channel-name-edit").value = channelName(channelRecord);
+  setNotice($("channel-name-error"), "");
+  channelNameDialog.showModal();
+}
+
 function channelWork(saved, record) {
-  return saved?.work?.channel === workChannelIdentity(record) ? saved.work.submissions : [];
+  return saved?.work?.channel === channelIdentity(record) ? saved.work.submissions : [];
 }
 
 function pendingChannelWork(saved, record, id) {
@@ -647,7 +698,7 @@ async function submitChannelWork() {
     const submission = { id: window.crypto.randomUUID(), reference, submittedAt: Date.now() };
     saveChannelEntry(key, {
       ...saved,
-      work: { channel: workChannelIdentity(record), submissions: [...submissions, submission] }
+      work: { channel: channelIdentity(record), submissions: [...submissions, submission] }
     });
   });
 
@@ -720,7 +771,7 @@ async function settleChannel() {
 }
 
 function confirmSettlement() {
-  if (busy || actionButtons.settle.disabled) return;
+  if (busy || actionButtons.settle.disabled || $("settlement-dialog")?.open) return;
   const record = channelRecord;
   const auth = currentAuthorization();
   if (!record || !auth) return;
@@ -733,7 +784,9 @@ function confirmSettlement() {
   const dialog = $("settlement-dialog");
   const payoutLabel = formatToken(payout) + " mUSDC";
   const refundLabel = formatToken(remainder) + " mUSDC";
-  const description = "Channel #" + record.id + " closes as soon as settlement confirms.";
+  const name = channelName(record);
+  const label = "Channel #" + record.id;
+  const description = (name ? name + " (" + label + ")" : label) + " closes as soon as settlement confirms.";
   if (!dialog) {
     if (window.confirm(description + "\nPaid to Freelancer: " + payoutLabel + "\nReturned to Client: " + refundLabel)) run("settle");
     return;
@@ -861,7 +914,7 @@ function renderBooking() {
 }
 
 function renderChannelWork(record) {
-  const identity = record && workChannelIdentity(record);
+  const identity = record && channelIdentity(record);
   const saved = record && signatures[authKey(record.id)];
   if (renderedWork && renderedWork.identity === identity && renderedWork.saved === saved) {
     return renderedWork.pending;
@@ -915,6 +968,7 @@ function renderChannel() {
   const record = channelRecord;
   $("channel-current").hidden = !record;
   if (!record) {
+    channelNameTrigger.hidden = true;
     for (const action of ["sign", "submitChannelWork", "settle", "refundChannel"]) {
       recordAction(action, "client", undefined, false);
     }
@@ -932,8 +986,16 @@ function renderChannel() {
   const remaining = deposit > authorized ? deposit - authorized : 0n;
   const pending = renderChannelWork(record);
 
-  setText("manage-channel-title", "Channel #" + id);
-  recordHint("channel-detail", open ? (expired ? "Expired " : "Expires ") + dateLabel(expiry) : "");
+  const label = "Channel #" + id;
+  const name = channelName(record);
+  const detail = [];
+  if (name) detail.push(label);
+  if (open) detail.push((expired ? "Expired " : "Expires ") + dateLabel(expiry));
+  setText("manage-channel-title", name || label);
+  recordHint("channel-detail", detail.join(" · "));
+  channelNameTrigger.hidden = profile !== "client" || !sameAddress(record.client, configs.client);
+  channelNameTrigger.disabled = busy;
+  setText("channel-name-trigger", name ? "Rename" : "Name channel");
   stateTag("channel-status", expired ? "Expired" : status);
   setText("channel-total-deposit", formatToken(deposit) + " mUSDC");
   setText("channel-total-payment-label", open ? "Authorized" : "Paid");
@@ -1156,6 +1218,31 @@ $("escrow-type").addEventListener("change", resetBooking);
 $("booking-id").addEventListener("input", resetBooking);
 $("channel-id").addEventListener("input", resetChannel);
 settingsTrigger.addEventListener("click", showWalletSetup);
+channelNameTrigger.addEventListener("click", showChannelNameDialog);
+$("channel-name-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!channelNameDialog.open) return;
+  if (channelRecord !== channelBeingNamed || channelNameTrigger.hidden) {
+    setNotice($("channel-name-error"), "The loaded channel changed. Reopen this dialog to try again.", "error");
+    return;
+  }
+  let name;
+  try {
+    name = readChannelName($("channel-name-edit"));
+  } catch (error) {
+    setNotice($("channel-name-error"), error.message, "error");
+    return;
+  }
+  try {
+    saveChannelName(channelRecord, name);
+  } catch {
+    setNotice($("channel-name-error"), "This browser could not save the channel name.", "error");
+    return;
+  }
+  channelNameDialog.close();
+  renderChannel();
+  refreshChannelHistory();
+});
 for (const link of document.querySelectorAll(".setup-link")) {
   link.addEventListener("click", showWalletSetup);
 }
@@ -1170,9 +1257,11 @@ fillConfigFields();
 selectProfile("client");
 renderWallet();
 window.addEventListener("storage", (event) => {
-  if (event.key !== signatureKey && event.key !== null) return;
-  signatures = load(signatureKey);
-  renderChannel();
+  const signaturesChanged = event.key === signatureKey || event.key === null;
+  const namesChanged = event.key?.startsWith(channelNamePrefix) || event.key === null;
+  if (signaturesChanged) signatures = load(signatureKey);
+  if (signaturesChanged || namesChanged) renderChannel();
+  if (namesChanged) refreshChannelHistory();
 });
 window.setInterval(() => {
   if (busy) return;

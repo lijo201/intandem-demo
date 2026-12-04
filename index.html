@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=f1a83e6b33c4">
-  <script type="module" src="./app.js?v=5e331a768435"></script>
+  <link rel="stylesheet" href="./styles.css?v=d38227862da3">
+  <script type="module" src="./app.js?v=31d1d2a8426e"></script>
 </head>
 <body>
   <section class="profile-screen" id="profile-screen" aria-labelledby="profile-screen-title">
@@ -157,6 +157,7 @@
                     <form id="open-channel-form" class="tool-body" data-submit="openChannel">
                       <p>Set a spending limit for multiple payments. Settle the signed total once.</p>
                       <div class="fields">
+                        <label class="channel-name-field">Channel name (optional)<input id="new-channel-name" maxlength="60" placeholder="e.g. Website redesign"></label>
                         <label>Deposit (mUSDC)<input id="channel-deposit" inputmode="decimal" value="100" required></label>
                         <label>Channel expiry (seconds)<input id="channel-duration" type="number" min="1" step="1" value="3600" required></label>
                       </div>
@@ -179,7 +180,10 @@
                       <h2 id="manage-channel-title" tabindex="-1">Payment channel</h2>
                       <p id="channel-detail" aria-live="polite"></p>
                     </div>
-                    <span id="channel-status" class="tag"></span>
+                    <div class="channel-record-meta">
+                      <span id="channel-status" class="tag"></span>
+                      <button id="channel-name-trigger" class="channel-name-trigger" type="button" aria-haspopup="dialog" aria-controls="channel-name-dialog" hidden>Name channel</button>
+                    </div>
                   </div>
                   <dl class="channel-totals">
                     <div><dt>Deposit</dt><dd id="channel-total-deposit"></dd></div>
@@ -259,13 +263,13 @@
     </main>
     <footer>InTandem · Anvil · Demo</footer>
     <dialog class="settings-dialog" id="wallet-setup" aria-labelledby="setup-title" aria-describedby="setup-description">
-      <header class="settings-heading">
+      <header class="dialog-heading">
         <div>
           <h2 id="setup-title">Wallet and contract setup</h2>
           <p id="setup-status"></p>
         </div>
         <form method="dialog">
-          <button class="settings-close" type="submit" aria-label="Close setup" autofocus>×</button>
+          <button class="dialog-close" type="submit" aria-label="Close setup" autofocus>×</button>
         </form>
       </header>
       <section class="wallet" id="demo-wallets" data-ready="false" aria-labelledby="wallet-title" tabindex="-1">
@@ -309,8 +313,29 @@
       </div>
       <p id="setup-notice" class="notice" role="status" aria-live="polite" hidden></p>
     </dialog>
+    <dialog id="channel-name-dialog" class="settlement-dialog" aria-labelledby="channel-name-title" aria-describedby="channel-name-description">
+      <header class="dialog-heading">
+        <h2 id="channel-name-title">Name payment channel</h2>
+        <form method="dialog">
+          <button class="dialog-close" type="submit" aria-label="Close channel naming">×</button>
+        </form>
+      </header>
+      <p id="channel-name-description">Saved in this browser. Clear the name to use the channel ID.</p>
+      <form id="channel-name-form">
+        <label>Channel name<input id="channel-name-edit" maxlength="60" autofocus></label>
+        <p id="channel-name-error" class="notice" role="alert" hidden></p>
+        <div class="actions settlement-actions">
+          <button class="primary" type="submit">Save name</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="settlement-dialog" class="settlement-dialog" aria-labelledby="settlement-title" aria-describedby="settlement-description">
-      <h2 id="settlement-title">Settle and close channel?</h2>
+      <header class="dialog-heading">
+        <h2 id="settlement-title">Settle and close channel?</h2>
+        <form method="dialog">
+          <button class="dialog-close" type="submit" value="keep-open" aria-label="Close settlement">×</button>
+        </form>
+      </header>
       <p id="settlement-description"></p>
       <dl class="settlement-amounts">
         <div><dt>Paid to Freelancer</dt><dd id="settlement-payout"></dd></div>

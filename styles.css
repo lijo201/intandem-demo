@@ -140,7 +140,7 @@ button:disabled, button.primary:disabled {
   flex: none;
 }
 .profile[aria-pressed="true"] .avatar { outline: 1.5px solid var(--strong); outline-offset: 2px; }
-.settings-trigger, .settings-close {
+.settings-trigger, .dialog-close {
   display: grid;
   place-items: center;
   width: 44px;
@@ -469,6 +469,22 @@ input::placeholder { color: var(--muted); }
 .channel-history-record .detail { font-size: .76rem; font-weight: 450; }
 .channel-history-record .tag { background: var(--surface-deeper); }
 #manage-booking-title, #manage-channel-title { scroll-margin-top: 92px; }
+#manage-channel-title { overflow-wrap: anywhere; }
+.channel-name-field { grid-column: 1 / -1; }
+.channel-record-meta {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  flex: none;
+}
+.channel-name-trigger {
+  min-height: 30px;
+  padding: 4px 9px;
+  color: var(--strong);
+  font-size: .8rem;
+}
+#channel-name-form { margin-top: 15px; }
+#channel-name-error { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .channel-history, .channel-history-panel, .channel-history-icon::before, .channel-history-icon::after { transition: none; }
 }
@@ -555,14 +571,21 @@ body[data-role="freelancer"] [data-wallet-role="freelancer"] .wallet-amount { co
   }
 }
 body:has(.settings-dialog[open]) { overflow: hidden; }
-.settings-heading {
+.dialog-heading {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
 }
-.settings-heading h2 { font-size: clamp(1.2rem, 4.5vw, 1.6rem); }
-.settings-close { font-size: 1.5rem; font-weight: 450; line-height: 1; }
+.dialog-heading h2 { font-size: clamp(1.2rem, 4.5vw, 1.6rem); overflow-wrap: anywhere; }
+.dialog-close {
+  width: 36px;
+  min-height: 36px;
+  background: transparent;
+  font-size: 1.38rem;
+  font-weight: 450;
+  line-height: 1;
+}
 #setup-status, #setup-description {
   color: var(--muted);
   font-size: .875rem;
@@ -601,7 +624,7 @@ body:has(.settings-dialog[open]) { overflow: hidden; }
   box-shadow: 0 16px 58px rgb(0 0 0 / .14);
 }
 .settlement-dialog::backdrop { background: rgb(38 33 35 / .28); }
-.settlement-dialog p { margin-top: 8px; color: var(--muted); font-size: .88rem; }
+.settlement-dialog p { margin-top: 8px; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
 .settlement-amounts { margin: 16px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
 .settlement-amounts > div {
   display: flex;
