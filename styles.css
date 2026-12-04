@@ -58,7 +58,7 @@ button:disabled, button.primary:disabled {
   background: var(--brand-red);
 }
 .topbar :focus-visible { outline-color: #fff; }
-.top-inner, .hero-inner { max-width: 1168px; margin-inline: auto; padding-inline: 28px; }
+.top-inner, .hero-inner { max-width: var(--layout-width); margin-inline: auto; padding-inline: var(--layout-gutter); }
 .top-inner {
   min-height: 76px;
   display: grid;
@@ -174,7 +174,9 @@ button:disabled, button.primary:disabled {
   .topbar .settings-icon { background: ButtonText; forced-color-adjust: none; }
 }
 #workspace {
-  --workspace-width: min(1064px, calc(100% - clamp(24px, 9vw, 100px)));
+  --layout-width: 1168px;
+  --layout-gutter: 28px;
+  --workspace-width: calc(min(100%, var(--layout-width)) - 2 * var(--layout-gutter));
   --workspace-inset: clamp(14px, 3.1vw, 34px);
   min-height: 100vh;
   background: #202023;
@@ -199,7 +201,6 @@ button:disabled, button.primary:disabled {
   width: var(--workspace-width);
   margin: clamp(21px, 3.2vw, 45px) auto 0;
   padding: var(--workspace-inset);
-  border: 1px solid #494349;
   border-radius: clamp(22px, 3vw, 34px);
   background: #2c292d;
   color: var(--ink);
@@ -216,8 +217,8 @@ button:disabled, button.primary:disabled {
 .hero h1 {
   font-size: clamp(1.25rem, 2.1vw, 1.625rem);
   line-height: 1.25;
-  font-weight: 600;
-  color: var(--strong);
+  font-weight: 700;
+  color: var(--brand-red);
 }
 .hero-balance { margin-top: clamp(10px, 1.5vw, 16px); }
 .balance-value {
@@ -726,12 +727,12 @@ footer {
 }
 
 @media (max-width: 860px) {
-  .top-inner, .hero-inner { padding-inline: 19px; }
+  #workspace { --layout-gutter: 19px; }
   .dashboard { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 690px) {
-  .top-inner, .hero-inner { padding-inline: 14px; }
+  #workspace { --layout-gutter: 14px; }
   .top-inner { min-height: 66px; gap: 7px; }
   .brand { gap: 6px; font-size: 1.15rem; }
   .topbar .brand { font-size: 1.2rem; }
