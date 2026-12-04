@@ -33,6 +33,9 @@ const walletSetup = $("wallet-setup");
 const settingsTrigger = $("settings-trigger");
 const channelNameTrigger = $("channel-name-trigger");
 const channelNameDialog = $("channel-name-dialog");
+const channelFinder = $("channel-find");
+const channelSearch = $("channel-id");
+const channelArchiveDialog = $("channel-archive-dialog");
 const channelHistoryToggle = $("channel-history-toggle");
 const channelHistoryList = $("channel-history-list");
 let profile = "client";
@@ -41,7 +44,9 @@ let network = "";
 let busy = false;
 let bookingRecord;
 let channelRecord;
+let archivedChannel;
 let channelBeingNamed;
+let listedChannels;
 let renderedAuthorization;
 let renderedWork;
 let channelHistoryRequest = 0;
@@ -362,7 +367,8 @@ function currentBooking() {
 }
 
 function currentChannel() {
-  return positiveInteger($("channel-id").value, "Channel ID");
+  if (!channelRecord) throw new Error("Choose an open channel first.");
+  return channelRecord.id;
 }
 
 function stateTag(id, state) {
@@ -484,16 +490,42 @@ async function readChannel(address, id) {
   };
 }
 
-async function loadChannel() {
+async function loadChannel(id = currentChannel(), previewArchive = false) {
   requireNetwork();
-  const id = currentChannel();
   const address = requireContract("channel");
-  resetChannel();
   const [record] = await Promise.all([readChannel(address, id), refreshClock()]);
-  if (network !== chainId || !sameAddress(configs.channel, address)) return;
-  channelRecord = record;
-  renderChannel();
-  markLoadedChannel();
+  if (network !== chainId || !sameAddress(configs.channel, address)) {
+    throw new Error("The Anvil connection changed. Try loading the channel again.");
+  }
+  if (!record.status || record.client === "0x" + "0".repeat(40)) {
+    throw new Error("Channel #" + id + " could not be found.");
+  }
+  if (record.status === "Open") {
+    channelRecord = record;
+    renderChannel();
+    markLoadedChannel();
+  } else {
+    if (channelRecord?.id === id) {
+      rememberChannel(record);
+      resetChannel();
+      revealChannelArchive();
+    }
+    if (previewArchive) {
+      archivedChannel = record;
+      renderArchivedChannel();
+      channelArchiveDialog.showModal();
+    }
+  }
+  return record;
+}
+
+async function selectChannel(id) {
+  const query = channelSearch.value.trim().replace(/^#/, "");
+  const record = await loadChannel(id ?? positiveInteger(query, "Channel ID"), true);
+  if (record.status !== "Open") return;
+  $("channel-create").open = false;
+  channelFinder.open = false;
+  $("manage-channel-title").focus();
 }
 
 function channelDetails(record) {
@@ -510,84 +542,126 @@ function setChannelHistoryStatus(message) {
 }
 
 function markLoadedChannel() {
-  for (const button of channelHistoryList?.querySelectorAll("button") ?? []) {
-    button.setAttribute("aria-current", button.dataset.channelId === channelRecord?.id.toString());
-    button.disabled = actionButtons.loadChannel.disabled;
+  for (const list of [$("channel-open-list"), channelHistoryList]) {
+    for (const button of list.querySelectorAll("button")) {
+      button.setAttribute("aria-current", button.dataset.channelId === channelRecord?.id.toString());
+      button.disabled = actionButtons.loadChannel.disabled;
+    }
   }
+  actionButtons.loadChannel.hidden = !/^#?[0-9]+$/.test(channelSearch.value.trim());
 }
 
-function renderChannelHistory(records) {
-  const rows = records.map((record) => {
-    const row = document.createElement("li");
-    const button = document.createElement("button");
-    const details = document.createElement("span");
-    const title = document.createElement("strong");
-    const summary = document.createElement("span");
-    const status = document.createElement("span");
-    button.type = "button";
-    button.className = "channel-history-record";
-    button.dataset.channelId = record.id.toString();
-    const label = "Channel #" + record.id;
+function channelListRow(record, name) {
+  const row = document.createElement("li");
+  const button = document.createElement("button");
+  const details = document.createElement("span");
+  const title = document.createElement("strong");
+  const summary = document.createElement("span");
+  const status = document.createElement("span");
+  button.type = "button";
+  button.className = "channel-history-record";
+  button.dataset.channelId = record.id.toString();
+  const label = "Channel #" + record.id;
+  title.textContent = name || label;
+  summary.className = "detail";
+  summary.textContent = (name ? label + " · " : "") + channelDetails(record);
+  status.className = "tag";
+  status.textContent = record.status === "Open" && chainNow() > record.expiry ? "Expired" : record.status;
+  if (record.status !== "Open") button.setAttribute("aria-haspopup", "dialog");
+  details.append(title, summary);
+  button.append(details, status);
+  button.addEventListener("click", () => run("loadChannel", record.id));
+  row.append(button);
+  return row;
+}
+
+function renderChannelHistory() {
+  const query = channelSearch.value.trim().toLowerCase();
+  const idQuery = query.replace(/^#/, "").replace(/^0+(?=\d)/, "");
+  const open = [];
+  const archived = [];
+  for (const record of listedChannels ?? []) {
     const name = channelName(record);
-    title.textContent = name || label;
-    summary.className = "detail";
-    summary.textContent = (name ? label + " · " : "") + channelDetails(record);
-    status.className = "tag";
-    status.textContent = record.status;
-    details.append(title, summary);
-    button.append(details, status);
-    button.addEventListener("click", async () => {
-      if (actionButtons.loadChannel.disabled) return;
-      $("channel-id").value = record.id.toString();
-      await run("loadChannel");
-    });
-    row.append(button);
-    return row;
-  });
-  channelHistoryList.replaceChildren(...rows);
+    if (query && !name.toLowerCase().includes(query) && record.id.toString() !== idQuery) continue;
+    const list = record.status === "Open" ? open : archived;
+    list.push(channelListRow(record, name));
+  }
+  $("channel-open-list").replaceChildren(...open);
+  channelHistoryList.replaceChildren(...archived);
+  recordHint("channel-open-empty", listedChannels && !open.length
+    ? (query ? "No matching open channels." : "No open channels.") : "");
+  recordHint("channel-archive-empty", listedChannels && !archived.length
+    ? (query ? "No matching archived channels." : "No archived channels yet.") : "");
+  if (query && archived.length) setChannelHistoryExpanded(true);
+  $("channel-archive-count").hidden = !archived.length;
+  setText("channel-archive-count", String(archived.length));
   markLoadedChannel();
 }
 
 async function refreshChannelHistory() {
-  if (channelHistoryToggle?.getAttribute("aria-expanded") !== "true") return;
+  if (!channelFinder.open || $("channel-panel").hidden || !isAddress(configs.channel)) return;
   const requestId = ++channelHistoryRequest;
   const { channel: address, client, freelancer } = configs;
-  if (!channelHistoryList.childElementCount) setChannelHistoryStatus("Loading payment channels…");
+  if (!listedChannels) setChannelHistoryStatus("Loading channels…");
   try {
     requireNetwork();
-    requireContract("channel");
     const [count] = await readWords(request, address, "PaymentChannel", "channelCount()");
     const records = [];
     for (let last = uint(count); last > 0n; last -= 8n) {
       if (requestId !== channelHistoryRequest) return;
       const size = Number(last < 8n ? last : 8n);
       const batch = await Promise.all(Array.from({ length: size }, (_, index) => readChannel(address, last - BigInt(index))));
-      records.push(...batch.filter((record) => sameAddress(record.client, client) && sameAddress(record.freelancer, freelancer)));
+      records.push(...batch.filter((record) => record.status && sameAddress(record.client, client) && sameAddress(record.freelancer, freelancer)));
     }
     if (requestId !== channelHistoryRequest) return;
-    renderChannelHistory(records);
-    setChannelHistoryStatus(records.length ? "" : "No payment channels for these demo wallets yet.");
+    listedChannels = records;
+    renderChannelHistory();
+    setChannelHistoryStatus("");
   } catch (error) {
     if (requestId !== channelHistoryRequest) return;
-    channelHistoryList.replaceChildren();
-    setChannelHistoryStatus("Could not load channel history. " + errorMessage(error));
+    setChannelHistoryStatus("Could not load channels. " + errorMessage(error));
   }
 }
 
 function setChannelHistoryExpanded(expanded) {
+  if (channelHistoryToggle.getAttribute("aria-expanded") === String(expanded)) return;
   channelHistoryToggle.setAttribute("aria-expanded", expanded);
   const panel = $("channel-history-panel");
   panel.setAttribute("aria-hidden", !expanded);
   panel.inert = !expanded;
-  if (expanded) refreshChannelHistory();
-  else channelHistoryRequest++;
 }
 
 function resetChannelHistory() {
-  if (!channelHistoryToggle) return;
+  channelHistoryRequest++;
+  listedChannels = undefined;
+  if (channelArchiveDialog.open) channelArchiveDialog.close();
+  archivedChannel = undefined;
   setChannelHistoryExpanded(false);
-  channelHistoryList.replaceChildren();
   setChannelHistoryStatus("");
+  renderChannelHistory();
+}
+
+function revealChannelArchive() {
+  $("channel-create").open = false;
+  channelFinder.open = true;
+  channelSearch.value = "";
+  setChannelHistoryExpanded(true);
+  renderChannelHistory();
+}
+
+function rememberChannel(record) {
+  channelHistoryRequest++;
+  setChannelHistoryStatus("");
+  const others = (listedChannels ?? []).filter((item) => item.id !== record.id);
+  listedChannels = [record, ...others].sort((left, right) => left.id > right.id ? -1 : 1);
+}
+
+function finishChannel(record, status, paid) {
+  if (channelRecord !== record) return;
+  rememberChannel({ ...record, status, paid });
+  resetChannel();
+  revealChannelArchive();
+  channelHistoryToggle.focus();
 }
 
 async function openChannel() {
@@ -599,13 +673,11 @@ async function openChannel() {
   await approveAllowance("channel", amount);
   const receipt = await invoke("channel", "openChannel(address,uint256,uint256)", [configs.freelancer, amount, duration],
     "client", "Open channel", "Client deposited " + formatToken(amount) + " mUSDC");
-  const id = creationId(receipt, topics.ChannelOpened, requireContract("channel"));
-  $("channel-id").value = id;
-  await loadChannel();
+  const id = BigInt(creationId(receipt, topics.ChannelOpened, requireContract("channel")));
+  const record = await loadChannel(id);
   if (name) {
     try {
-      if (channelRecord?.id.toString() !== id) throw new Error("Channel record is unavailable.");
-      saveChannelName(channelRecord, name);
+      saveChannelName(record, name);
       renderChannel();
     } catch {
       notice("Channel #" + id + " opened. The name could not be saved in this browser.", "error");
@@ -648,10 +720,14 @@ function saveChannelName(record, name) {
   else localStorage.removeItem(key);
 }
 
-function showChannelNameDialog() {
-  if (busy || channelNameDialog.open || !channelRecord || channelNameTrigger.hidden) return;
-  channelBeingNamed = channelRecord;
-  $("channel-name-edit").value = channelName(channelRecord);
+function canNameChannel(record) {
+  return record && profile === "client" && sameAddress(record.client, configs.client);
+}
+
+function showChannelNameDialog(record) {
+  if (busy || channelNameDialog.open || !canNameChannel(record)) return;
+  channelBeingNamed = record;
+  $("channel-name-edit").value = channelName(record);
   setNotice($("channel-name-error"), "");
   channelNameDialog.showModal();
 }
@@ -761,13 +837,14 @@ async function signAuthorization() {
 async function settleChannel() {
   requireRole("freelancer");
   const id = currentChannel();
-  const auth = channelRecord?.id === id && currentAuthorization();
+  const record = channelRecord;
+  const auth = currentAuthorization();
   if (!auth) throw new Error("Sign a Client authorization for this channel first.");
   await verifyAuthorization(requireContract("channel"), id, auth.amount, auth.signature);
   await invoke("channel", "closeChannel(uint256,uint256,bytes)", [id, auth.amount, auth.signature],
     "freelancer", "Settle signed payment", "Freelancer settled " + formatToken(auth.amount) + " mUSDC for channel #" + id);
-  await loadChannel();
-  notice("Recurring payment settled.", "success");
+  finishChannel(record, "Closed", BigInt(auth.amount));
+  notice("Payment settled. Channel #" + id + " moved to Archived.", "success");
 }
 
 function confirmSettlement() {
@@ -809,10 +886,11 @@ function confirmSettlement() {
 
 async function refundChannel() {
   const id = currentChannel();
+  const record = channelRecord;
   await invoke("channel", "refundExpiredChannel(uint256)", [id], "client", "Refund expired channel",
     "Client recovered the deposit for channel #" + id);
-  await loadChannel();
-  notice("Channel deposit refunded.", "success");
+  finishChannel(record, "Refunded", 0n);
+  notice("Deposit refunded. Channel #" + id + " moved to Archived.", "success");
 }
 
 function setText(id, value) {
@@ -855,7 +933,11 @@ function renderAuthorizationHistory(record, latest) {
     return;
   }
   const history = channelAuthorizations(signatures[authKey(record.id)], record.client).slice().reverse();
-  const rows = history.map((authorization, index) => {
+  list.replaceChildren(...authorizationRows(history));
+}
+
+function authorizationRows(history) {
+  return history.map((authorization, index) => {
     const row = document.createElement("li");
     const when = document.createElement("span");
     when.textContent = authorization.signedAt ? dateLabel(Math.floor(authorization.signedAt / 1000)) : "Previously saved";
@@ -873,7 +955,6 @@ function renderAuthorizationHistory(record, latest) {
     row.append(amount);
     return row;
   });
-  list.replaceChildren(...rows);
 }
 
 function renderBooking() {
@@ -913,23 +994,8 @@ function renderBooking() {
   recordAction("claimPayment", "freelancer", record, submitted && reviewEnded);
 }
 
-function renderChannelWork(record) {
-  const identity = record && channelIdentity(record);
-  const saved = record && signatures[authKey(record.id)];
-  if (renderedWork && renderedWork.identity === identity && renderedWork.saved === saved) {
-    return renderedWork.pending;
-  }
-
-  const submissions = record ? channelWork(saved, record).slice().reverse() : [];
-  const approvals = new Map(channelAuthorizations(saved, record?.client)
-    .filter((auth) => auth.submissionId)
-    .map((auth) => [auth.submissionId, auth]));
-  const pending = submissions.filter((work) => !approvals.has(work.id));
-  const select = $("channel-work-selection");
-  const list = $("channel-work-list");
-  const selected = renderedWork?.identity === identity ? select.value : "";
-
-  list.replaceChildren(...submissions.map((work) => {
+function workSubmissionRows(submissions, approvals, archived = false) {
+  return submissions.map((work) => {
     const row = document.createElement("li");
     const info = document.createElement("div");
     const reference = document.createElement("span");
@@ -942,10 +1008,53 @@ function renderChannelWork(record) {
     info.append(reference, date);
     const status = document.createElement("strong");
     const approval = approvals.get(work.id);
-    status.textContent = approval ? "Approved · " + formatToken(approval.paymentAmount) + " mUSDC" : "Awaiting approval";
+    status.textContent = approval ? "Approved · " + formatToken(approval.paymentAmount) + " mUSDC" : archived ? "Not approved" : "Awaiting approval";
     row.append(info, status);
     return row;
-  }));
+  });
+}
+
+function channelWorkApprovals(authorizations) {
+  return new Map(authorizations.filter((auth) => auth.submissionId).map((auth) => [auth.submissionId, auth]));
+}
+
+function renderArchivedChannel() {
+  const record = archivedChannel;
+  if (!record) return;
+  const label = "Channel #" + record.id;
+  const name = channelName(record);
+  setText("archive-channel-title", name || label);
+  setText("archive-channel-detail", (name ? label + " · " : "") + record.status);
+  setText("archive-channel-deposit", formatToken(record.deposit) + " mUSDC");
+  setText("archive-channel-paid", formatToken(record.paid) + " mUSDC");
+  setText("archive-channel-returned", formatToken(record.deposit - record.paid) + " mUSDC");
+
+  const saved = signatures[authKey(record.id)];
+  const authorizations = channelAuthorizations(saved, record.client).slice().reverse();
+  const submissions = channelWork(saved, record).slice().reverse();
+  $("archive-authorization").hidden = !authorizations.length;
+  $("archive-work").hidden = !submissions.length;
+  $("archive-authorization-list").replaceChildren(...authorizationRows(authorizations));
+  $("archive-work-list").replaceChildren(...workSubmissionRows(submissions, channelWorkApprovals(authorizations), true));
+  $("archive-name-trigger").hidden = !canNameChannel(record);
+  setText("archive-name-trigger", name ? "Rename" : "Name channel");
+}
+
+function renderChannelWork(record) {
+  const identity = record && channelIdentity(record);
+  const saved = record && signatures[authKey(record.id)];
+  if (renderedWork && renderedWork.identity === identity && renderedWork.saved === saved) {
+    return renderedWork.pending;
+  }
+
+  const submissions = record ? channelWork(saved, record).slice().reverse() : [];
+  const approvals = channelWorkApprovals(channelAuthorizations(saved, record?.client));
+  const pending = submissions.filter((work) => !approvals.has(work.id));
+  const select = $("channel-work-selection");
+  const list = $("channel-work-list");
+  const selected = renderedWork?.identity === identity ? select.value : "";
+
+  list.replaceChildren(...workSubmissionRows(submissions, approvals));
 
   const placeholder = document.createElement("option");
   placeholder.value = "";
@@ -967,6 +1076,7 @@ function renderChannelWork(record) {
 function renderChannel() {
   const record = channelRecord;
   $("channel-current").hidden = !record;
+  $("dismiss-channel").disabled = busy;
   if (!record) {
     channelNameTrigger.hidden = true;
     for (const action of ["sign", "submitChannelWork", "settle", "refundChannel"]) {
@@ -993,7 +1103,7 @@ function renderChannel() {
   if (open) detail.push((expired ? "Expired " : "Expires ") + dateLabel(expiry));
   setText("manage-channel-title", name || label);
   recordHint("channel-detail", detail.join(" · "));
-  channelNameTrigger.hidden = profile !== "client" || !sameAddress(record.client, configs.client);
+  channelNameTrigger.hidden = !canNameChannel(record);
   channelNameTrigger.disabled = busy;
   setText("channel-name-trigger", name ? "Rename" : "Name channel");
   stateTag("channel-status", expired ? "Expired" : status);
@@ -1127,7 +1237,7 @@ const actions = {
   approveWork: () => completeBooking("approveWork", "client", "Release payment"),
   claimPayment: () => completeBooking("claimPayment", "freelancer", "Claim payment"),
   refundClient: () => completeBooking("refundClient", "client", "Refund booking"),
-  openChannel, loadChannel, submitChannelWork, sign: signAuthorization, settle: settleChannel, refundChannel,
+  openChannel, loadChannel: selectChannel, submitChannelWork, sign: signAuthorization, settle: settleChannel, refundChannel,
   refresh: async () => {
     requireNetwork();
     await Promise.all([
@@ -1148,7 +1258,7 @@ function errorMessage(error) {
   return message;
 }
 
-async function run(action) {
+async function run(action, value) {
   if (busy || actionButtons[action].disabled) return;
   busy = true;
   const controls = document.querySelectorAll(".profile, input, select");
@@ -1156,8 +1266,8 @@ async function run(action) {
   notice("");
   renderControls();
   try {
-    await actions[action]();
-    const opened = { fund: "booking", loadBooking: "booking", openChannel: "channel", loadChannel: "channel" }[action];
+    await actions[action](value);
+    const opened = { fund: "booking", loadBooking: "booking", openChannel: "channel" }[action];
     if (opened && !$(opened + "-current").hidden) {
       $(opened + "-create").open = false;
       $(opened + "-find").open = false;
@@ -1170,7 +1280,7 @@ async function run(action) {
     busy = false;
     for (const control of controls) control.disabled = false;
     renderControls();
-    if (["openChannel", "settle", "refundChannel", "refresh"].includes(action)) refreshChannelHistory();
+    if (["connect", "openChannel", "settle", "refundChannel", "refresh"].includes(action)) refreshChannelHistory();
   }
 }
 
@@ -1183,6 +1293,7 @@ function selectTab(selected, focus = false) {
     $(name + "-panel").hidden = !isSelected;
   }
   if (focus) $(selected + "-tab").focus();
+  if (selected === "channel") refreshChannelHistory();
 }
 
 for (const name of ["booking", "channel"]) {
@@ -1202,7 +1313,9 @@ for (const button of Object.values(actionButtons)) {
 for (const form of document.querySelectorAll("[data-submit]")) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    run(form.dataset.submit);
+    const action = form.dataset.submit;
+    if (action === "loadChannel" && actionButtons.loadChannel.hidden) return;
+    run(action);
   });
 }
 for (const button of profileButtons) {
@@ -1216,13 +1329,40 @@ channelHistoryToggle?.addEventListener("click", () => {
 });
 $("escrow-type").addEventListener("change", resetBooking);
 $("booking-id").addEventListener("input", resetBooking);
-$("channel-id").addEventListener("input", resetChannel);
+channelFinder.addEventListener("toggle", () => {
+  if (channelFinder.open) {
+    $("channel-create").open = false;
+    refreshChannelHistory();
+  } else {
+    channelHistoryRequest++;
+  }
+});
+$("channel-create").addEventListener("toggle", (event) => {
+  if (event.currentTarget.open) channelFinder.open = false;
+});
+channelSearch.addEventListener("input", renderChannelHistory);
+$("dismiss-channel").addEventListener("click", () => {
+  if (busy) return;
+  resetChannel();
+  $("channel-create").open = false;
+  channelFinder.open = true;
+  $("channel-find-title").focus();
+});
 settingsTrigger.addEventListener("click", showWalletSetup);
-channelNameTrigger.addEventListener("click", showChannelNameDialog);
+channelNameTrigger.addEventListener("click", () => showChannelNameDialog(channelRecord));
+$("archive-name-trigger").addEventListener("click", () => showChannelNameDialog(archivedChannel));
+channelArchiveDialog.addEventListener("close", () => {
+  const id = archivedChannel?.id.toString();
+  archivedChannel = undefined;
+  if (!id || channelFinder.hidden || !channelFinder.open || $("channel-panel").hidden) return;
+  const row = Array.from(channelHistoryList.querySelectorAll("button")).find((button) => button.dataset.channelId === id);
+  (row && channelHistoryToggle.getAttribute("aria-expanded") === "true" ? row : channelSearch).focus();
+});
 $("channel-name-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!channelNameDialog.open) return;
-  if (channelRecord !== channelBeingNamed || channelNameTrigger.hidden) {
+  const record = channelBeingNamed;
+  if (!canNameChannel(record) || (record !== channelRecord && record !== archivedChannel)) {
     setNotice($("channel-name-error"), "The loaded channel changed. Reopen this dialog to try again.", "error");
     return;
   }
@@ -1234,14 +1374,15 @@ $("channel-name-form").addEventListener("submit", (event) => {
     return;
   }
   try {
-    saveChannelName(channelRecord, name);
+    saveChannelName(record, name);
   } catch {
     setNotice($("channel-name-error"), "This browser could not save the channel name.", "error");
     return;
   }
   channelNameDialog.close();
   renderChannel();
-  refreshChannelHistory();
+  renderArchivedChannel();
+  renderChannelHistory();
 });
 for (const link of document.querySelectorAll(".setup-link")) {
   link.addEventListener("click", showWalletSetup);
@@ -1260,8 +1401,11 @@ window.addEventListener("storage", (event) => {
   const signaturesChanged = event.key === signatureKey || event.key === null;
   const namesChanged = event.key?.startsWith(channelNamePrefix) || event.key === null;
   if (signaturesChanged) signatures = load(signatureKey);
-  if (signaturesChanged || namesChanged) renderChannel();
-  if (namesChanged) refreshChannelHistory();
+  if (signaturesChanged || namesChanged) {
+    renderChannel();
+    renderArchivedChannel();
+  }
+  if (namesChanged) renderChannelHistory();
 });
 window.setInterval(() => {
   if (busy) return;

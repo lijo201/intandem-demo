@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=59519310edc7">
-  <script type="module" src="./app.js?v=31d1d2a8426e"></script>
+  <link rel="stylesheet" href="./styles.css?v=dc5ba8158c56">
+  <script type="module" src="./app.js?v=b4ce1d5e41e0"></script>
 </head>
 <body>
   <section class="profile-screen" id="profile-screen" aria-labelledby="profile-screen-title">
@@ -166,11 +166,34 @@
                   </details>
 
                   <details class="payment-tool" id="channel-find">
-                    <summary>Find a channel</summary>
-                    <form class="lookup tool-body" data-submit="loadChannel">
-                      <label>Channel ID<input id="channel-id" type="number" min="1" step="1" placeholder="1" required></label>
-                      <button type="submit" data-action="loadChannel">Load channel</button>
-                    </form>
+                    <summary id="channel-find-title">Find a channel</summary>
+                    <div class="tool-body channel-finder">
+                      <form class="channel-search" data-submit="loadChannel">
+                        <label>Search channels<input id="channel-id" type="search" placeholder="Name or channel ID" autocomplete="off" maxlength="80"></label>
+                        <button type="submit" data-action="loadChannel" hidden>Open ID</button>
+                      </form>
+                      <p id="channel-history-status" class="detail" role="status" hidden></p>
+                      <section class="open-channels" aria-labelledby="open-channels-title">
+                        <h3 id="open-channels-title">Open channels</h3>
+                        <p id="channel-open-empty" class="detail" hidden></p>
+                        <ul class="channel-history-list" id="channel-open-list" role="list"></ul>
+                      </section>
+                      <div class="channel-history">
+                        <button class="channel-history-toggle" id="channel-history-toggle" type="button" aria-expanded="false" aria-controls="channel-history-panel">
+                          <span class="channel-history-icon" aria-hidden="true"></span>
+                          Archived
+                          <span class="tag" id="channel-archive-count" hidden></span>
+                        </button>
+                        <div class="channel-history-panel" id="channel-history-panel" aria-hidden="true" inert>
+                          <div class="channel-history-clip">
+                            <div class="channel-history-content">
+                              <p id="channel-archive-empty" class="detail" hidden></p>
+                              <ul class="channel-history-list" id="channel-history-list" role="list"></ul>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </details>
                 </div>
 
@@ -181,7 +204,10 @@
                       <p id="channel-detail" aria-live="polite"></p>
                     </div>
                     <div class="channel-record-meta">
-                      <span id="channel-status" class="tag"></span>
+                      <div class="channel-record-status">
+                        <span id="channel-status" class="tag"></span>
+                        <button class="dialog-close" id="dismiss-channel" type="button" aria-label="Dismiss open channel">×</button>
+                      </div>
                       <button id="channel-name-trigger" class="channel-name-trigger" type="button" aria-haspopup="dialog" aria-controls="channel-name-dialog" hidden>Name channel</button>
                     </div>
                   </div>
@@ -235,21 +261,6 @@
                     </section>
                   </div>
                 </section>
-
-                <div class="channel-history">
-                  <button class="channel-history-toggle" id="channel-history-toggle" type="button" aria-expanded="false" aria-controls="channel-history-panel">
-                    <span class="channel-history-icon" aria-hidden="true"></span>
-                    Previous channel payments
-                  </button>
-                  <div class="channel-history-panel" id="channel-history-panel" aria-hidden="true" inert>
-                    <div class="channel-history-clip">
-                      <div class="channel-history-content">
-                        <p id="channel-history-status" class="detail" role="status" hidden></p>
-                        <ul class="channel-history-list" id="channel-history-list" role="list"></ul>
-                      </div>
-                    </div>
-                  </div>
-                </div>
               </div>
             </section>
           </section>
@@ -312,6 +323,39 @@
         </div>
       </div>
       <p id="setup-notice" class="notice" role="status" aria-live="polite" hidden></p>
+    </dialog>
+    <dialog id="channel-archive-dialog" class="settlement-dialog channel-archive-dialog" aria-labelledby="archive-channel-title" aria-describedby="archive-channel-detail">
+      <header class="dialog-heading">
+        <div class="card-heading">
+          <h2 id="archive-channel-title">Archived channel</h2>
+          <p id="archive-channel-detail"></p>
+        </div>
+        <form method="dialog">
+          <button class="dialog-close" type="submit" aria-label="Close archived channel" autofocus>×</button>
+        </form>
+      </header>
+      <dl class="channel-totals">
+        <div><dt>Deposit</dt><dd id="archive-channel-deposit"></dd></div>
+        <div><dt>Paid</dt><dd id="archive-channel-paid"></dd></div>
+        <div><dt>Returned</dt><dd id="archive-channel-returned"></dd></div>
+      </dl>
+      <div class="channel-record-history">
+        <section class="authorization" id="archive-work" aria-labelledby="archive-work-title" hidden>
+          <div class="authorization-heading">
+            <h3 id="archive-work-title">Work submissions</h3>
+            <span>This browser</span>
+          </div>
+          <ol id="archive-work-list" aria-label="Newest submission first" aria-live="polite" role="list"></ol>
+        </section>
+        <section class="authorization" id="archive-authorization" aria-labelledby="archive-authorization-title" hidden>
+          <div class="authorization-heading">
+            <h3 id="archive-authorization-title">Signed authorizations</h3>
+            <span>Payment added · Running total</span>
+          </div>
+          <ol id="archive-authorization-list" aria-label="Newest authorization first" aria-live="polite" role="list"></ol>
+        </section>
+      </div>
+      <button class="channel-name-trigger" id="archive-name-trigger" type="button" aria-haspopup="dialog" aria-controls="channel-name-dialog" hidden>Name channel</button>
     </dialog>
     <dialog id="channel-name-dialog" class="settlement-dialog" aria-labelledby="channel-name-title" aria-describedby="channel-name-description">
       <header class="dialog-heading">
