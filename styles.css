@@ -46,6 +46,13 @@ button:disabled, button.primary:disabled {
   cursor: default;
 }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+:is(input, select, textarea):focus {
+  outline: 1px solid #a98183;
+  outline-offset: 0;
+}
+@media (forced-colors: active) {
+  :is(input, select, textarea):focus { outline-color: Highlight; }
+}
 
 .topbar {
   --topbar-control: rgb(66 21 24 / .39);
@@ -190,12 +197,12 @@ button:disabled, button.primary:disabled {
   width: var(--workspace-width);
   min-height: 640px;
   min-height: clamp(640px, 78svh, 860px);
-  margin: clamp(24px, 3vw, 38px) auto 0;
+  margin: clamp(32px, calc(3vw + 8px), 46px) auto 0;
   padding: var(--workspace-inset);
   border-radius: clamp(22px, 3vw, 34px);
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 0 40px rgb(0 0 0 / .38), 0 24px 48px rgb(0 0 0 / .36);
+  box-shadow: 0 0 29px 3px rgb(255 255 255 / .16), 0 24px 48px rgb(0 0 0 / .36);
 }
 .workspace-body input, .workspace-body .select-control select {
   border: 0;
