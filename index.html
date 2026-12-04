@@ -7,7 +7,7 @@
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
   <link rel="stylesheet" href="./styles.css?v=389ad7b18b4a">
-  <script type="module" src="./app.js?v=fdb02c2b213c"></script>
+  <script type="module" src="./app.js?v=bb2f71f935f3"></script>
 </head>
 <body>
   <header class="topbar">
@@ -178,14 +178,14 @@
               <section class="authorization" id="authorization" aria-labelledby="authorization-title" hidden>
                 <div class="authorization-heading">
                   <h4 id="authorization-title">Signed authorizations</h4>
-                  <span>Cumulative totals</span>
+                  <span>Payment added · Running total</span>
                 </div>
                 <ol id="authorization-list" aria-label="Newest authorization first" aria-live="polite" role="list"></ol>
               </section>
               <div class="record-actions" data-profile="client">
                 <form class="action-row submit-row" data-submit="sign">
                   <p id="sign-hint"></p>
-                  <label>Total payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60" required></label>
+                  <label>Additional payment (mUSDC)<input id="channel-amount" inputmode="decimal" value="60" required></label>
                   <button type="submit" class="primary" data-action="sign" aria-describedby="sign-hint" disabled>Sign authorization</button>
                 </form>
                 <div class="action-row channel-refund-row">

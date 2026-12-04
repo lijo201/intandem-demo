@@ -19,7 +19,7 @@ The starting MockUSDC and booking escrow addresses point to the rehearsal deploy
 - **Single payment:** Client selects **Fund new booking** for 100 mUSDC. Switch to Freelancer and select **Submit work**. Switch back to Client and select **Release payment**. Verify **Released** and the Freelancer’s balance. The booking stays loaded when you switch profiles.
 - **Delayed approval:** Client selects **Demo · 10 seconds** as the review window and funds a separate booking. Freelancer submits work and selects **Claim payment** once the review window ends.
 - **Missed deadline:** Client funds a separate booking with a short work deadline. After the deadline passes without a submission, Client selects **Refund booking**.
-- **Recurring payment:** Client opens a 100 mUSDC channel and selects **Sign authorization** for a total of 60 mUSDC. Switch to Freelancer and select **Settle payment**. Verify that 60 mUSDC went to the Freelancer and 40 mUSDC returned to the Client.
+- **Recurring payment:** Client opens a 100 mUSDC channel, enters 20 mUSDC in **Additional payment**, and selects **Sign authorization**. Enter another 40 mUSDC and sign again. The latest authorized total is 60 mUSDC. Switch to Freelancer and select **Settle payment**. Verify that 60 mUSDC went to the Freelancer and 40 mUSDC returned to the Client.
 - **Channel refund:** Client opens a separate channel with a short expiry and selects **Refund deposit** once it expires.
 
 For time-based cases, Anvil uses block timestamps. You can advance the local clock from a second Terminal tab, mine a block, and select **Refresh** in the demo:

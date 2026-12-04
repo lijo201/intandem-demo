@@ -449,16 +449,13 @@ function currentAuthorization() {
   return channelAuthorizations(signatures[authKey(channelRecord.id)], channelRecord.client).at(-1);
 }
 
-async function saveAuthorization(key, authorization) {
-  const save = () => {
-    const stored = load(signatureKey);
-    const history = channelAuthorizations(stored[key], authorization.client);
-    const next = { ...stored, [key]: { ...authorization, history: [...history, authorization] } };
-    localStorage.setItem(signatureKey, JSON.stringify(next));
-    signatures = next;
-  };
-  if (navigator.locks) await navigator.locks.request(signatureKey, save);
-  else save();
+function authorizationHistoryForSigning(key, client, expectedTotal) {
+  signatures = load(signatureKey);
+  const history = channelAuthorizations(signatures[key], client);
+  if (BigInt(history.at(-1)?.amount ?? 0) !== expectedTotal) {
+    throw new Error("The signed total changed. Review the updated total before authorizing another payment.");
+  }
+  return history;
 }
 
 async function readChannel(address, id) {
@@ -595,22 +592,47 @@ async function verifyAuthorization(address, id, amount, signature) {
 async function signAuthorization() {
   const client = requireRole("client");
   const id = currentChannel();
-  const amount = tokenAmount($("channel-amount").value.trim());
+  const added = tokenAmount($("channel-amount").value.trim());
+  if (added === 0n) throw new Error("Enter a payment amount greater than zero.");
   const address = requireContract("channel");
-  const [channel, [hash]] = await Promise.all([
-    readWords(request, address, "PaymentChannel", "getChannel(uint256)", [id]),
-    readWords(request, address, "PaymentChannel", "getMessageHash(uint256,uint256)", [id, amount])
-  ]);
-  const signer = addressFromWord(channel[0]);
-  if (!sameAddress(signer, client) || uint(channel[5]) !== 0n) throw new Error("Load an open channel owned by the demo Client.");
-  if (amount > uint(channel[2])) throw new Error("The authorization exceeds the channel deposit.");
-  notice("Sign the off-chain payment authorization in MetaMask.");
-  const signature = await request("personal_sign", ["0x" + hash, signer]);
-  await verifyAuthorization(address, id, amount, signature);
-  await saveAuthorization(authKey(id), { amount: amount.toString(), signature, client: signer, signedAt: Date.now() });
-  addActivity("Sign authorization", "Client authorized a cumulative " + formatToken(amount) + " mUSDC for channel #" + id, "Off-chain");
+  const key = authKey(id);
+  const previousTotal = BigInt(currentAuthorization()?.amount ?? 0);
+  const total = previousTotal + added;
+
+  const signAndSave = async () => {
+    const record = await readChannel(address, id);
+    if (!sameAddress(record.client, client) || record.status !== "Open" || chainNow() > record.expiry) {
+      throw new Error("Load an open, unexpired channel owned by the demo Client.");
+    }
+    authorizationHistoryForSigning(key, client, previousTotal);
+    if (total > record.deposit) {
+      const remaining = record.deposit > previousTotal ? record.deposit - previousTotal : 0n;
+      throw new Error("Only " + formatToken(remaining) + " mUSDC remains available to authorize.");
+    }
+
+    const [hash] = await readWords(request, address, "PaymentChannel", "getMessageHash(uint256,uint256)", [id, total]);
+    notice("Sign the new authorized total of " + formatToken(total) + " mUSDC in MetaMask.");
+    const signature = await request("personal_sign", ["0x" + hash, client]);
+    await verifyAuthorization(address, id, total, signature);
+
+    const history = authorizationHistoryForSigning(key, client, previousTotal);
+    const authorization = {
+      amount: total.toString(), paymentAmount: added.toString(), signature, client, signedAt: Date.now()
+    };
+    const next = { ...signatures, [key]: { ...authorization, history: [...history, authorization] } };
+    localStorage.setItem(signatureKey, JSON.stringify(next));
+    signatures = next;
+  };
+
+  if (navigator.locks) await navigator.locks.request(signatureKey, signAndSave);
+  else await signAndSave();
+
+  const addedLabel = formatToken(added) + " mUSDC";
+  const totalLabel = formatToken(total) + " mUSDC";
+  $("channel-amount").value = "";
+  addActivity("Sign authorization", "Client added " + addedLabel + " to channel #" + id + " · " + totalLabel + " total", "Off-chain");
   renderChannel();
-  notice("Client signature verified. Switch to Freelancer to settle.", "success");
+  notice("Payment authorized. Total available to settle is " + totalLabel + ".", "success");
 }
 
 async function settleChannel() {
@@ -706,7 +728,9 @@ function renderAuthorizationHistory(record, latest) {
     const when = document.createElement("span");
     when.textContent = authorization.signedAt ? dateLabel(Math.floor(authorization.signedAt / 1000)) : "Previously saved";
     const amount = document.createElement("strong");
-    amount.textContent = formatToken(authorization.amount) + " mUSDC";
+    const total = formatToken(authorization.amount) + " mUSDC total";
+    amount.textContent = authorization.paymentAmount === undefined ? total
+      : "+" + formatToken(authorization.paymentAmount) + " mUSDC · " + total;
     row.append(when);
     if (index === 0) {
       const badge = document.createElement("span");
@@ -766,9 +790,13 @@ function renderChannel() {
   }
   stateTag("channel-status", status ?? "No channel loaded");
   renderAuthorizationHistory(record, auth);
-  recordAction("sign", "client", record, open && !expired,
-    open && !expired ? "Sign the total owed so far. The Freelancer settles it on-chain."
-      : "Available while the channel is open and unexpired.");
+  const remaining = record ? record.deposit - BigInt(auth?.amount ?? 0) : 0n;
+  let signHint = "Available while the channel is open and unexpired.";
+  if (open && !expired) {
+    signHint = remaining > 0n ? "Add another payment. " + formatToken(remaining) + " mUSDC remains available to authorize."
+      : "The full deposit is authorized and ready to settle.";
+  }
+  recordAction("sign", "client", record, open && !expired && remaining > 0n, signHint);
   recordAction("refundChannel", "client", record, open && expired,
     open && expired ? "The channel expired. Return the remaining deposit to the Client."
       : "Available after an unsettled channel expires.");
