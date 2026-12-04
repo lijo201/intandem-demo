@@ -230,6 +230,10 @@ button:disabled, button.primary:disabled {
   border-radius: var(--radius-panel);
   background: var(--surface);
 }
+details.payment-tool, .channel-history {
+  overflow: hidden;
+  overflow: clip;
+}
 .payment-tool > summary {
   display: flex;
   align-items: center;
@@ -239,7 +243,7 @@ button:disabled, button.primary:disabled {
   padding: 11px clamp(14px, 2.3vw, 21px);
   list-style: none;
   cursor: pointer;
-  border-radius: inherit;
+  border-radius: var(--radius-panel);
   font-size: .94rem;
   font-weight: 650;
 }
@@ -254,8 +258,14 @@ button:disabled, button.primary:disabled {
   transform: translateY(-2px) rotate(45deg);
 }
 .payment-tool[open] > summary::after { transform: translateY(2px) rotate(225deg); }
-.payment-tool > summary:hover { background: var(--surface-deeper); }
-.payment-tool[open] > summary { font-size: 1.08rem; }
+.payment-tool > summary:hover { background-color: var(--surface-deeper); }
+.payment-tool[open] > summary {
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  font-size: 1.08rem;
+}
+.payment-tool > summary:focus-visible, .channel-history-toggle:focus-visible {
+  outline-offset: -4px;
+}
 .tool-body { padding: 0 clamp(14px, 2.3vw, 21px) 18px; }
 .tool-body p, .card-heading p, .action-row p, .record-next, .detail {
   color: var(--muted);
@@ -413,9 +423,12 @@ input::placeholder { color: var(--muted); }
   width: 100%;
   padding: 10px 12px;
   border: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-panel);
   background: transparent;
   text-align: left;
+}
+.channel-history-toggle[aria-expanded="true"] {
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
 }
 .channel-history-icon {
   position: relative;
