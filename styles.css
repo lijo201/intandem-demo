@@ -181,39 +181,29 @@ button:disabled, button.primary:disabled {
   min-height: 100vh;
   background: #202023;
 }
-.hero {
-  background: #fff;
-  color: var(--ink);
-}
+.hero { color: #f7f4f5; }
 .hero-inner { padding-block: clamp(43px, 6vw, 78px); }
 .workspace-body {
-  color-scheme: dark;
-  --ink: #f6f1f2;
-  --muted: #c5babd;
-  --paper: #262427;
-  --surface: #363337;
-  --surface-deeper: #494349;
-  --line: #514950;
-  --control-line: #8a8087;
-  --strong: #edb4ad;
-  --strong-hover: #f4c8c2;
-  --focus: #ecaba5;
+  --surface: #f4f1f0;
+  --surface-deeper: #ede7e6;
+  --line: #ece7e5;
   width: var(--workspace-width);
+  min-height: 640px;
+  min-height: clamp(640px, 78svh, 860px);
   margin: clamp(21px, 3.2vw, 45px) auto 0;
   padding: var(--workspace-inset);
   border-radius: clamp(22px, 3vw, 34px);
-  background: #2c292d;
+  background: var(--paper);
   color: var(--ink);
   box-shadow: 0 0 40px rgb(0 0 0 / .38), 0 24px 48px rgb(0 0 0 / .36);
 }
-.workspace-body .tabs::before { background: var(--surface-deeper); box-shadow: 0 1px 5px rgb(0 0 0 / .24); }
-.workspace-body .select-control select { background: var(--paper); }
-.workspace-body button.primary { color: #302025; }
-.workspace-body button.primary:disabled { color: var(--muted); }
-.workspace-body .channel-history:has([aria-expanded="true"]) { background: var(--paper); }
-.workspace-body .channel-history-record:hover:not(:disabled),
-.workspace-body .channel-history-record[aria-current="true"]:not(:disabled) { background: var(--surface-deeper); }
-.workspace-body .notice[data-tone="error"] { color: #ffe4df; background: #633e43; }
+.workspace-body input, .workspace-body .select-control select {
+  border: 0;
+  background: var(--paper);
+}
+@media (forced-colors: active) {
+  .workspace-body input, .workspace-body .select-control select { border: 1px solid ButtonText; }
+}
 .hero h1 {
   font-size: clamp(1.25rem, 2.1vw, 1.625rem);
   line-height: 1.25;
@@ -235,7 +225,7 @@ button:disabled, button.primary:disabled {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.balance-value > span { color: var(--muted); font-size: .86rem; white-space: nowrap; }
+.balance-value > span { color: #c5babd; font-size: .86rem; white-space: nowrap; }
 
 .dashboard {
   display: grid;
