@@ -182,12 +182,12 @@ button:disabled, button.primary:disabled {
 .hero-inner { padding-block: clamp(43px, 6vw, 78px); }
 .workspace-body { padding-block: clamp(20px, 3.8vw, 42px) 30px; }
 .hero h1 {
-  font-size: clamp(2.4rem, 7.1vw, 4.75rem);
-  line-height: 1.08;
-  font-weight: 700;
+  font-size: clamp(1.25rem, 2.1vw, 1.625rem);
+  line-height: 1.25;
+  font-weight: 600;
   color: #e1dfe1;
 }
-.hero-balance { margin-top: clamp(20px, 3vw, 35px); }
+.hero-balance { margin-top: clamp(10px, 1.5vw, 16px); }
 .balance-value {
   display: flex;
   align-items: baseline;
