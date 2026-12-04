@@ -8,6 +8,7 @@
   --line: #e5dada;
   --control-line: #d9cccd;
   --strong: #483537;
+  --brand-red: #c87872;
   --strong-hover: #62474a;
   --focus: #915e61;
   --wallet-ink: #faf9f9;
@@ -49,7 +50,6 @@ button:disabled, button.primary:disabled {
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .topbar {
-  --topbar-red: #c87872;
   --topbar-control: rgb(66 21 24 / .39);
   --topbar-control-hover: rgb(66 21 24 / .53);
   --topbar-selected: #663735;
@@ -57,7 +57,7 @@ button:disabled, button.primary:disabled {
   top: 0;
   z-index: 2;
   border-bottom: 1px solid rgb(66 21 24 / .17);
-  background: var(--topbar-red);
+  background: var(--brand-red);
 }
 .topbar :focus-visible { outline-color: #fff; }
 .top-inner, .hero-inner, .workspace-body, footer { max-width: 1168px; margin-inline: auto; padding-inline: 28px; }
@@ -185,7 +185,7 @@ button:disabled, button.primary:disabled {
   font-size: clamp(1.25rem, 2.1vw, 1.625rem);
   line-height: 1.25;
   font-weight: 600;
-  color: #e1dfe1;
+  color: var(--brand-red);
 }
 .hero-balance { margin-top: clamp(10px, 1.5vw, 16px); }
 .balance-value {
