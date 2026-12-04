@@ -139,8 +139,7 @@ function renderWallet() {
     $(role + "-wallet").textContent = hasRole(role) ? short(configs[role]) : "Not connected";
   }
   $("wallet-hint").textContent = wrongNetwork ? "Use Anvil Local (chain 31337)."
-    : bothConnected ? "Each profile uses its own Anvil account."
-    : "Connect both demo accounts in MetaMask. Use the profile circles to switch between them.";
+    : bothConnected ? "" : "Connect both demo accounts in MetaMask.";
   renderControls();
 }
 
@@ -415,7 +414,7 @@ async function fund() {
   $("booking-id").value = creationId(receipt, topics.BookingCreated, requireContract(key));
   $("escrow-type").value = key;
   await loadBooking();
-  notice("Booking funded. Switch to Freelancer to submit work.", "success");
+  notice("Booking funded.", "success");
 }
 
 async function submitWork() {
@@ -522,7 +521,6 @@ function renderChannelHistory(records) {
       if (actionButtons.loadChannel.disabled) return;
       $("channel-id").value = record.id.toString();
       await run("loadChannel");
-      if (channelRecord?.id === record.id) $("manage-channel-title").focus();
     });
     row.append(button);
     return row;
@@ -643,7 +641,7 @@ async function submitChannelWork() {
   input.value = "";
   addActivity("Submit recurring work", "Freelancer submitted work for channel #" + id, "Off-chain");
   renderChannel();
-  notice("Work submitted. Switch to Client to review it and sign a payment.", "success");
+  notice("Work submitted for Client approval.", "success");
 }
 
 async function signAuthorization() {
@@ -762,16 +760,23 @@ function chainNow() {
   return estimatedTime > localTime ? estimatedTime : localTime;
 }
 
-function recordAction(action, role, record, available, hint) {
+function recordAction(action, role, record, available, hint = "") {
   const ownsRecord = record && sameAddress(record[role], configs[role]);
   const canSign = network === chainId && hasRole(role);
-  actionButtons[action].disabled = busy || !ownsRecord || !available || !canSign;
-  if (record && !ownsRecord) {
-    hint = "This record belongs to a different " + roleNames[role].toLowerCase() + " wallet.";
+  const button = actionButtons[action];
+  button.disabled = busy || !ownsRecord || !available || !canSign;
+  button.parentElement.hidden = !available;
+  if (available && !ownsRecord) {
+    hint = "Assigned to a different " + roleNames[role].toLowerCase() + " wallet.";
   } else if (available && !canSign) {
-    hint = "Connect the " + roleNames[role] + " wallet on Anvil to continue.";
+    hint = "Connect the " + roleNames[role] + " wallet on Anvil.";
   }
-  setText(action + "-hint", hint);
+  recordHint(action + "-hint", hint);
+}
+
+function recordHint(id, text) {
+  setText(id, text);
+  $(id).hidden = !text;
 }
 
 function renderAuthorizationHistory(record, latest) {
@@ -807,34 +812,39 @@ function renderAuthorizationHistory(record, latest) {
 
 function renderBooking() {
   const record = bookingRecord;
-  const status = record?.status;
-  const now = chainNow();
-  const pastDeadline = Boolean(record && now > record.deadline);
-  const reviewEnded = Boolean(record && now >= record.claimTime);
-  if (record) {
-    const detail = ["Booking #" + record.id, formatToken(record.amount) + " mUSDC"];
-    if (status === "Funded") detail.push("Work due " + dateLabel(record.deadline));
-    if (status === "Submitted") detail.push("Review ends " + dateLabel(record.claimTime));
-    if (status === "Released") detail.push("Paid to Freelancer");
-    if (status === "Refunded") detail.push("Returned to Client");
-    setText("booking-detail", detail.join(" · "));
-  } else {
-    setText("booking-detail", profile === "client" ? "Fund a booking above or load one by ID."
-      : "Load the booking funded by the Client to see the next step.");
+  $("booking-current").hidden = !record;
+  if (!record) {
+    for (const action of ["approveWork", "refundClient", "submitWork", "claimPayment"]) {
+      recordAction(action, "client", undefined, false);
+    }
+    return;
   }
-  stateTag("booking-status", status ?? "No booking loaded");
-  recordAction("approveWork", "client", record, status === "Submitted",
-    status === "Submitted" ? "Approve the submission and pay the Freelancer." : "Available after the Freelancer submits work.");
-  recordAction("refundClient", "client", record, status === "Funded" && pastDeadline,
-    status === "Funded" && pastDeadline ? "The deadline passed without a submission. Return the escrow to the Client."
-      : "Available if the work deadline passes without a submission.");
-  recordAction("submitWork", "freelancer", record, status === "Funded" && !pastDeadline,
-    status === "Funded" && !pastDeadline ? "Use the sample work hash or enter your own."
-      : status === "Funded" ? "The work deadline has passed." : "Available while a funded booking is awaiting work.");
-  recordAction("claimPayment", "freelancer", record, status === "Submitted" && reviewEnded,
-    status !== "Submitted" ? "Available if submitted work remains unpaid after the review window."
-      : reviewEnded ? "The review window has ended. Claim the escrowed payment."
-        : "You can claim after " + dateLabel(record.claimTime) + ".");
+
+  const { id, status, amount, deadline, claimTime } = record;
+  const now = chainNow();
+  const funded = status === "Funded";
+  const submitted = status === "Submitted";
+  const pastDeadline = now > deadline;
+  const reviewEnded = now >= claimTime;
+  const detail = [formatToken(amount) + " mUSDC"];
+  if (funded) detail.push("Work due " + dateLabel(deadline));
+  if (submitted && !reviewEnded) detail.push("Review ends " + dateLabel(claimTime));
+  if (status === "Released") detail.push("Paid to Freelancer");
+  if (status === "Refunded") detail.push("Returned to Client");
+  setText("manage-booking-title", "Booking #" + id);
+  setText("booking-detail", detail.join(" · "));
+  stateTag("booking-status", status);
+
+  let next = "";
+  if (profile === "client" && funded && !pastDeadline) next = "Waiting for the Freelancer to submit work.";
+  if (profile === "freelancer" && funded && pastDeadline) next = "The submission deadline has passed.";
+  if (profile === "freelancer" && submitted && !reviewEnded) next = "Waiting for the Client to release payment. You can claim it when review ends.";
+  recordHint("booking-next", next);
+
+  recordAction("approveWork", "client", record, submitted);
+  recordAction("refundClient", "client", record, funded && pastDeadline, "The deadline passed without a submission.");
+  recordAction("submitWork", "freelancer", record, funded && !pastDeadline, "Use the sample hash or enter your own.");
+  recordAction("claimPayment", "freelancer", record, submitted && reviewEnded);
 }
 
 function renderChannelWork(record) {
@@ -890,39 +900,49 @@ function renderChannelWork(record) {
 
 function renderChannel() {
   const record = channelRecord;
-  const status = record?.status;
+  $("channel-current").hidden = !record;
+  if (!record) {
+    for (const action of ["sign", "submitChannelWork", "settle", "refundChannel"]) {
+      recordAction(action, "client", undefined, false);
+    }
+    renderAuthorizationHistory(record, undefined);
+    renderChannelWork(record);
+    return;
+  }
+
+  const { id, status, expiry, deposit, paid } = record;
   const open = status === "Open";
-  const expired = Boolean(record && chainNow() > record.expiry);
+  const expired = open && chainNow() > expiry;
+  const active = open && !expired;
   const auth = currentAuthorization();
-  if (record) {
-    setText("channel-detail", "Channel #" + record.id + " · " + channelDetails(record));
-  } else {
-    setText("channel-detail", profile === "client" ? "Open a payment channel above or load one by ID."
-      : "Load the Client’s channel to submit work or settle a signed payment.");
-  }
-  stateTag("channel-status", status ?? "No channel loaded");
-  renderAuthorizationHistory(record, auth);
+  const authorized = BigInt(auth?.amount ?? 0);
+  const remaining = deposit > authorized ? deposit - authorized : 0n;
   const pending = renderChannelWork(record);
-  const remaining = record ? record.deposit - BigInt(auth?.amount ?? 0) : 0n;
-  let signHint = "Available while the channel is open and unexpired.";
-  if (open && !expired) {
-    const nextStep = pending.length ? "Choose work to approve and enter its payment amount." : "Add another payment.";
-    signHint = remaining > 0n ? nextStep + " " + formatToken(remaining) + " mUSDC remains available to authorize."
-      : "The full deposit is authorized and ready to settle.";
-  }
-  const canSign = open && !expired && remaining > 0n;
+
+  setText("manage-channel-title", "Channel #" + id);
+  recordHint("channel-detail", open ? (expired ? "Expired " : "Expires ") + dateLabel(expiry) : "");
+  stateTag("channel-status", expired ? "Expired" : status);
+  setText("channel-total-deposit", formatToken(deposit) + " mUSDC");
+  setText("channel-total-payment-label", open ? "Authorized" : "Paid");
+  setText("channel-total-payment", formatToken(open ? authorized : paid) + " mUSDC");
+  setText("channel-total-balance-label", open ? (expired ? "Held in channel" : "Available to authorize") : "Returned");
+  setText("channel-total-balance", formatToken(open ? (expired ? deposit : remaining) : deposit - paid) + " mUSDC");
+  renderAuthorizationHistory(record, auth);
+
+  let next = "";
+  if (profile === "client" && active && remaining === 0n) next = "The full deposit is authorized.";
+  if (profile === "freelancer" && active && !auth) next = "Settlement is available after the Client signs a payment.";
+  if (profile === "freelancer" && expired) next = "The channel expired before settlement.";
+  recordHint("channel-next", next);
+
+  const canSign = active && remaining > 0n;
   $("channel-work-selection").disabled = busy || !canSign;
   const signLabel = pending.length ? "Approve work & sign" : "Sign authorization";
   if (actionButtons.sign.textContent !== signLabel) actionButtons.sign.textContent = signLabel;
-  recordAction("sign", "client", record, canSign, signHint);
-  recordAction("submitChannelWork", "freelancer", record, open && !expired,
-    open && !expired ? "Add a milestone name, deliverable reference, or link for the Client to review."
-      : "Load an open, unexpired channel to submit work.");
-  recordAction("refundChannel", "client", record, open && expired,
-    open && expired ? "The channel expired. Return the remaining deposit to the Client."
-      : "Available after an unsettled channel expires.");
-  recordAction("settle", "freelancer", record, open && !expired && Boolean(auth),
-    open && expired ? "The channel has expired." : "Settle the Client’s latest signed total before the channel expires.");
+  recordAction("sign", "client", record, canSign);
+  recordAction("submitChannelWork", "freelancer", record, active);
+  recordAction("settle", "freelancer", record, active && Boolean(auth), "Closes the channel and pays the signed total.");
+  recordAction("refundChannel", "client", record, expired, "Return the deposit to the Client.");
 }
 
 function renderControls() {
@@ -941,14 +961,13 @@ function renderControls() {
     const tokenConfigured = isAddress(configs.token);
     const clientView = profile === "client";
     $("channel-setup").hidden = channelConfigured;
-    $("open-channel-form").hidden = !channelConfigured || !clientView;
     $("manage-channel").hidden = !channelConfigured;
     actionButtons.deployChannel.hidden = !clientView;
     actionButtons.deployChannel.disabled = busy || !clientReady || !tokenConfigured || channelConfigured;
     if (!channelConfigured) setText("channel-setup-hint", !clientView
-      ? "Switch to Client to set up the payment channel."
-      : tokenConfigured ? "Deploy a payment channel contract using your existing MockUSDC."
-        : "Set the MockUSDC address in Wallet and contract setup before deploying.");
+      ? "Switch to Client to set up a payment channel."
+      : tokenConfigured ? "Use your existing MockUSDC to deploy a channel."
+        : "Set a MockUSDC address in wallet setup first.");
   }
   renderBooking();
   renderChannel();
@@ -963,6 +982,11 @@ function selectProfile(role) {
   }
   for (const section of document.querySelectorAll("[data-profile]")) {
     section.hidden = section.dataset.profile !== role;
+  }
+  for (const [name, record] of [["booking", bookingRecord], ["channel", channelRecord]]) {
+    if (record) continue;
+    $(name + "-create").open = role === "client";
+    $(name + "-find").open = role === "freelancer";
   }
   $("workspace-title").textContent = roleNames[role] + " workspace";
   $("hero-balance-label").textContent = roleNames[role] + " balance";
@@ -1004,7 +1028,15 @@ async function run(action) {
   for (const control of controls) control.disabled = true;
   notice("");
   renderControls();
-  try { await actions[action](); }
+  try {
+    await actions[action]();
+    const opened = { fund: "booking", loadBooking: "booking", openChannel: "channel", loadChannel: "channel" }[action];
+    if (opened && !$(opened + "-current").hidden) {
+      $(opened + "-create").open = false;
+      $(opened + "-find").open = false;
+      $("manage-" + opened + "-title").focus();
+    }
+  }
   catch (error) { notice(errorMessage(error), "error"); }
   finally {
     await refreshVisuals();
