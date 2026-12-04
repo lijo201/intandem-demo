@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=f42863d07b1e">
-  <script type="module" src="./app.js?v=0d44c5f9f0cf"></script>
+  <link rel="stylesheet" href="./styles.css?v=30eeeb32139a">
+  <script type="module" src="./app.js?v=b7308839d7f7"></script>
 </head>
 <body>
   <section class="profile-screen" id="profile-screen" aria-labelledby="profile-screen-title">
@@ -35,11 +35,14 @@
   <div id="workspace" hidden inert>
     <header class="topbar">
       <div class="top-inner">
-        <a href="./" class="brand" aria-label="InTandem home"><img src="./assets/intandem-mark.png" width="144" height="95" alt="">InTandem</a>
+        <a href="./" class="brand" aria-label="InTandem home"><img src="./assets/intandem-mark.png" width="144" height="95" alt=""><span class="brand-name">InTandem</span></a>
         <div class="profiles" role="group" aria-label="Switch demo profile">
           <button class="profile" type="button" data-role="client" aria-pressed="true"><span class="avatar role-portrait portrait-client" aria-hidden="true"></span><span>Client</span></button>
           <button class="profile" type="button" data-role="freelancer" aria-pressed="false"><span class="avatar role-portrait portrait-freelancer" aria-hidden="true"></span><span>Freelancer</span></button>
         </div>
+        <button class="settings-trigger" id="settings-trigger" type="button" aria-label="Wallet and contract setup" aria-haspopup="dialog" aria-controls="wallet-setup">
+          <span class="settings-icon" aria-hidden="true"></span>
+        </button>
       </div>
     </header>
 
@@ -74,7 +77,6 @@
             </div>
             <div class="wallet-actions">
               <button type="button" data-action="connect" id="connect">Connect MetaMask</button>
-              <a class="setup-link" href="#wallet-setup">Wallet and contract setup</a>
             </div>
             <p class="detail" id="wallet-hint">Connect both demo accounts in MetaMask.</p>
           </section>
@@ -170,7 +172,7 @@
                 </div>
                 <div class="actions">
                   <button type="button" class="primary" data-action="deployChannel" aria-describedby="channel-setup-hint" disabled>Deploy payment channel</button>
-                  <a class="setup-link" href="#wallet-setup">Enter an existing contract address</a>
+                  <button class="setup-link" type="button" aria-haspopup="dialog" aria-controls="wallet-setup">Use existing address</button>
                 </div>
               </div>
               <div id="manage-channel">
@@ -278,29 +280,35 @@
             <div id="activity-log" aria-live="polite"><p class="detail empty">No activity yet.</p></div>
           </aside>
         </div>
-
-        <details class="setup" id="wallet-setup">
-          <summary>Wallet and contract setup <span id="setup-status"></span></summary>
-          <div class="setup-body">
-            <p>Deploy contracts with the Client wallet or enter existing Anvil addresses.</p>
-            <div class="fields setup-fields">
-              <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
-              <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
-              <label>MockUSDC<input id="token" autocomplete="off" spellcheck="false"></label>
-              <label>Standard booking escrow<input id="escrow" autocomplete="off" spellcheck="false"></label>
-              <label>Demo booking escrow<input id="testEscrow" autocomplete="off" spellcheck="false"></label>
-              <label>Payment channel<input id="channel" autocomplete="off" spellcheck="false"></label>
-            </div>
-            <div class="actions">
-              <button type="button" data-action="save">Use these addresses</button>
-              <button type="button" data-action="deploy" class="primary">Deploy demo contracts</button>
-              <button type="button" data-action="sendEth">Send 0.01 test ETH</button>
-            </div>
-          </div>
-        </details>
       </div>
     </main>
     <footer>InTandem · Anvil · Demo</footer>
+    <dialog class="settings-dialog" id="wallet-setup" aria-labelledby="setup-title" aria-describedby="setup-description">
+      <header class="settings-heading">
+        <div>
+          <h2 id="setup-title">Wallet and contract setup</h2>
+          <p id="setup-status"></p>
+        </div>
+        <form method="dialog">
+          <button class="settings-close" type="submit" aria-label="Close setup" autofocus>×</button>
+        </form>
+      </header>
+      <p id="setup-description">Deploy with the Client wallet or enter existing Anvil addresses.</p>
+      <div class="fields setup-fields">
+        <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
+        <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
+        <label>MockUSDC<input id="token" autocomplete="off" spellcheck="false"></label>
+        <label>Standard booking escrow<input id="escrow" autocomplete="off" spellcheck="false"></label>
+        <label>Demo booking escrow<input id="testEscrow" autocomplete="off" spellcheck="false"></label>
+        <label>Payment channel<input id="channel" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="actions">
+        <button type="button" data-action="save">Use these addresses</button>
+        <button type="button" data-action="deploy" class="primary">Deploy demo contracts</button>
+        <button type="button" data-action="sendEth">Send 0.01 test ETH</button>
+      </div>
+      <p id="setup-notice" class="notice" role="status" aria-live="polite" hidden></p>
+    </dialog>
     <dialog id="settlement-dialog" class="settlement-dialog" aria-labelledby="settlement-title" aria-describedby="settlement-description">
       <h2 id="settlement-title">Settle and close channel?</h2>
       <p id="settlement-description"></p>

@@ -28,6 +28,8 @@ const roleNames = { client: "Client", freelancer: "Freelancer" };
 const actionButtons = Object.fromEntries(Array.from(document.querySelectorAll("[data-action]"),
   (button) => [button.dataset.action, button]));
 const profileButtons = document.querySelectorAll(".profile");
+const walletSetup = $("wallet-setup");
+const settingsTrigger = $("settings-trigger");
 const channelHistoryToggle = $("channel-history-toggle");
 const channelHistoryList = $("channel-history-list");
 let profile = "client";
@@ -58,10 +60,21 @@ function fillConfigFields() {
   for (const name of Object.keys(defaults)) $(name).value = configs[name] ?? "";
 }
 
+function setNotice(element, message, tone = "") {
+  element.textContent = message;
+  element.dataset.tone = tone;
+  element.hidden = !message;
+}
+
 function notice(message, tone = "") {
-  $("notice").textContent = message;
-  $("notice").dataset.tone = tone;
-  $("notice").hidden = !message;
+  setNotice($("notice"), message, tone);
+  if (walletSetup.open) setNotice($("setup-notice"), message, tone);
+}
+
+function showWalletSetup() {
+  if (busy || walletSetup.open) return;
+  setNotice($("setup-notice"), "");
+  walletSetup.showModal();
 }
 
 function addActivity(title, detail, badge, receipt) {
@@ -949,6 +962,7 @@ function renderControls() {
   const connected = accounts.length > 0 && network === chainId;
   const clientReady = connected && hasRole("client");
   actionButtons.connect.disabled = busy;
+  settingsTrigger.disabled = busy;
   for (const action of ["save", "loadBooking", "loadChannel", "refresh"]) {
     actionButtons[action].disabled = busy || !connected;
   }
@@ -1141,9 +1155,17 @@ channelHistoryToggle?.addEventListener("click", () => {
 $("escrow-type").addEventListener("change", resetBooking);
 $("booking-id").addEventListener("input", resetBooking);
 $("channel-id").addEventListener("input", resetChannel);
+settingsTrigger.addEventListener("click", showWalletSetup);
 for (const link of document.querySelectorAll(".setup-link")) {
-  link.addEventListener("click", () => { $("wallet-setup").open = true; });
+  link.addEventListener("click", showWalletSetup);
 }
+walletSetup.addEventListener("click", (event) => {
+  if (event.target !== walletSetup) return;
+  const { left, right, top, bottom } = walletSetup.getBoundingClientRect();
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+    walletSetup.close();
+  }
+});
 fillConfigFields();
 selectProfile("client");
 renderWallet();
