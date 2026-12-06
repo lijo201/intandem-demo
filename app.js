@@ -1184,7 +1184,7 @@ function selectProfile(role) {
     $(name + "-create").open = role === "client";
     $(name + "-find").open = role === "freelancer";
   }
-  $("workspace-title").textContent = "Welcome, " + roleNames[role] + "!";
+  $("hero-profile-name").textContent = roleNames[role];
   $("hero-balance").textContent = $(role + "-balance").textContent;
   renderControls();
 }
