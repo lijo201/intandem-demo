@@ -866,17 +866,36 @@ body:has(.profile-screen:not([hidden])) { overflow: hidden; }
   margin: clamp(18px, 4vh, 34px) auto 0;
 }
 .profile-option {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
+  display: block;
   min-width: 0;
-  padding: 12px 4px;
+  padding: 0;
   border-radius: 22px;
   background: transparent;
   font-size: 1rem;
   font-weight: 630;
 }
-.profile-option:hover:not(:disabled) { background: var(--surface); }
+.profile-option:hover:not(:disabled) { background: transparent; }
+.profile-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.profile-option:is(:hover, :focus-visible):not(:disabled) .profile-card { background: var(--surface); }
+@media (prefers-reduced-motion: no-preference) {
+  .profile-card {
+    transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .24s ease, background-color .2s ease;
+  }
+  .profile-option[data-tilting="true"] .profile-card {
+    transform: perspective(650px)
+      translate3d(var(--profile-x), calc(-10px + var(--profile-y)), 0)
+      rotateX(var(--profile-rx)) rotateY(var(--profile-ry));
+    transition: transform .16s ease-out, box-shadow .24s ease, background-color .2s ease;
+    box-shadow: 0 3px 6px rgb(49 30 34 / .07), 0 14px 28px rgb(49 30 34 / .15);
+  }
+}
 .role-portrait {
   display: block;
   border-radius: 50%;

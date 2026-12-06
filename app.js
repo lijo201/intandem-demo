@@ -1330,7 +1330,27 @@ for (const form of document.querySelectorAll("[data-submit]")) {
 for (const button of profileButtons) {
   button.addEventListener("click", () => selectProfile(button.dataset.role));
 }
+const reduceProfileMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 for (const button of document.querySelectorAll("[data-entry-profile]")) {
+  const card = button.querySelector(".profile-card");
+  function tiltProfile(event) {
+    if (event.pointerType !== "mouse" || reduceProfileMotion.matches || button.disabled) return;
+    const bounds = button.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, 2 * (event.clientX - bounds.left) / bounds.width - 1));
+    const y = Math.max(-1, Math.min(1, 2 * (event.clientY - bounds.top) / bounds.height - 1));
+    card.style.setProperty("--profile-x", (x * 8).toFixed(2) + "px");
+    card.style.setProperty("--profile-y", (y * 6).toFixed(2) + "px");
+    card.style.setProperty("--profile-rx", (-y * 8).toFixed(2) + "deg");
+    card.style.setProperty("--profile-ry", (x * 9).toFixed(2) + "deg");
+    button.dataset.tilting = "true";
+  }
+  function resetProfileTilt() {
+    delete button.dataset.tilting;
+  }
+  button.addEventListener("pointerenter", tiltProfile);
+  button.addEventListener("pointermove", tiltProfile);
+  button.addEventListener("pointerleave", resetProfileTilt);
+  button.addEventListener("pointercancel", resetProfileTilt);
   button.addEventListener("click", () => enterWorkspace(button));
 }
 channelHistoryToggle?.addEventListener("click", () => {
