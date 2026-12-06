@@ -270,6 +270,21 @@ button:disabled, button.primary:disabled {
   font-weight: 710;
   overflow-wrap: anywhere;
 }
+@media (forced-colors: none) {
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    body[data-role="client"] #hero-profile-name {
+      background-image: linear-gradient(180deg,
+        #aa736f 0%, #945855 20%, #a46662 34%, #884a4a 47%,
+        #552a30 49%, #572b31 68%, #783d43 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-stroke: .65px rgb(69 30 36 / .48);
+      filter: drop-shadow(0 1px 0 rgb(255 255 255 / .9))
+        drop-shadow(0 3px 4px rgb(77 38 44 / .24));
+    }
+  }
+}
 .hero-account { text-align: right; }
 .balance-value strong { font-variant-numeric: tabular-nums; }
 .balance-value > span { display: block; margin-top: 10px; color: var(--muted); font-size: .86rem; }
