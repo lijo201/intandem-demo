@@ -36,6 +36,16 @@ export function formatToken(amount) {
   return (value / 1000000n).toLocaleString("en-US") + (fraction ? "." + fraction : "");
 }
 
+export function formatGasFee(receipt) {
+  const { gasUsed, effectiveGasPrice } = receipt;
+  const hexQuantity = /^0x[0-9a-f]+$/i;
+  if (!hexQuantity.test(gasUsed) || !hexQuantity.test(effectiveGasPrice)) return null;
+  const digits = (BigInt(gasUsed) * BigInt(effectiveGasPrice)).toString().padStart(19, "0");
+  const whole = digits.slice(0, -18);
+  const fraction = digits.slice(-18).replace(/0+$/, "");
+  return fraction ? whole + "." + fraction : whole;
+}
+
 export function calldata(contract, signature, args = []) {
   const selector = contractsData[contract].selectors[signature];
   if (!selector) throw new Error("The compiled contract does not expose " + signature);
@@ -73,10 +83,7 @@ export async function readWords(request, to, contract, signature, args = []) {
 export async function waitForReceipt(request, hash) {
   for (let attempt = 0; attempt < 45; attempt += 1) {
     const receipt = await request("eth_getTransactionReceipt", [hash]);
-    if (receipt) {
-      if (BigInt(receipt.status) !== 1n) throw new Error("The transaction reverted in block " + Number(receipt.blockNumber) + ".");
-      return receipt;
-    }
+    if (receipt) return receipt;
     await new Promise((resolve) => setTimeout(resolve, 900));
   }
   throw new Error("Still awaiting confirmation. Check MetaMask Activity before retrying. " + hash);

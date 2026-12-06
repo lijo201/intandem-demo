@@ -1,8 +1,8 @@
 import { contractsData, topics } from "./contracts-data.js";
 import {
-  addressFromWord, addressWord, calldata, chainId, formatToken, isAddress,
+  addressFromWord, addressWord, calldata, chainId, formatGasFee, formatToken, isAddress,
   positiveInteger, quantity, readWords, rpcUrl, sameAddress, tokenAmount, uint, waitForReceipt
-} from "./chain.js";
+} from "./chain.js?v=451fce50db55";
 
 const $ = (id) => document.getElementById(id);
 const configKey = "intandem.demo.config.v1";
@@ -97,7 +97,12 @@ function addActivity(title, detail, badge, receipt) {
   const description = document.createElement("p");
   description.className = "detail";
   description.textContent = detail;
+  const gas = document.createElement("p");
+  gas.className = "detail";
+  gas.textContent = "No gas fee";
   if (receipt) {
+    const fee = formatGasFee(receipt);
+    gas.textContent = fee === null ? "Gas fee unavailable" : "Gas fee · " + fee + " test ETH";
     const link = document.createElement("details");
     const summary = document.createElement("summary");
     summary.textContent = "Transaction details";
@@ -106,7 +111,7 @@ function addActivity(title, detail, badge, receipt) {
     link.append(summary, hash);
     info.append(link);
   }
-  info.prepend(heading, description);
+  info.prepend(heading, description, gas);
   const tag = document.createElement("span");
   tag.textContent = badge;
   tag.className = "detail";
@@ -290,7 +295,12 @@ async function transact(title, detail, role, transaction) {
   const hash = await request("eth_sendTransaction", [{ ...transaction, from }]);
   notice("Waiting for confirmation in Anvil.");
   const receipt = await waitForReceipt(request, hash);
-  addActivity(title, detail + " · Block " + Number(receipt.blockNumber), "On-chain", receipt);
+  const block = Number(receipt.blockNumber);
+  if (BigInt(receipt.status) !== 1n) {
+    addActivity(title, "Block " + block, "Reverted", receipt);
+    throw new Error("The transaction reverted in block " + block + ".");
+  }
+  addActivity(title, detail + " · Block " + block, "On-chain", receipt);
   return receipt;
 }
 
