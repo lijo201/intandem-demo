@@ -915,12 +915,12 @@ function chainNow() {
   return estimatedTime > localTime ? estimatedTime : localTime;
 }
 
-function recordAction(action, role, record, available, hint = "") {
+function recordAction(action, role, record, available, hint = "", { visible = available } = {}) {
   const ownsRecord = record && sameAddress(record[role], configs[role]);
   const canSign = network === chainId && hasRole(role);
   const button = actionButtons[action];
   button.disabled = busy || !ownsRecord || !available || !canSign;
-  button.parentElement.hidden = !available;
+  button.parentElement.hidden = !visible;
   if (available && !ownsRecord) {
     hint = "Assigned to a different " + roleNames[role].toLowerCase() + " wallet.";
   } else if (available && !canSign) {
@@ -1138,7 +1138,9 @@ function renderChannel() {
   recordAction("sign", "client", record, canSign);
   recordAction("submitChannelWork", "freelancer", record, active);
   recordAction("settle", "freelancer", record, active && Boolean(auth), "Closes the channel and pays the signed total.");
-  recordAction("refundChannel", "client", record, expired, "Return the deposit to the Client.");
+  recordAction("refundChannel", "client", record, expired,
+    expired ? "Return the deposit to the Client." : "Available when the channel expires.",
+    { visible: open });
 }
 
 function renderControls() {
