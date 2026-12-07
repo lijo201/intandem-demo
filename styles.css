@@ -272,16 +272,22 @@ button:disabled, button.primary:disabled {
 }
 @media (forced-colors: none) {
   @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-    body[data-role="client"] #hero-profile-name {
-      background-image: linear-gradient(180deg,
-        #aa736f 0%, #945855 20%, #a46662 34%, #884a4a 47%,
-        #552a30 49%, #572b31 68%, #783d43 100%);
+    #hero-profile-name, .profile-card-name {
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      -webkit-text-stroke: .65px rgb(69 30 36 / .48);
-      filter: drop-shadow(0 1px 0 rgb(255 255 255 / .9))
-        drop-shadow(0 3px 4px rgb(77 38 44 / .24));
+    }
+    #hero-profile-name {
+      background-image: linear-gradient(180deg,
+        #929ba5 0%, #a8b0ba 24%, #c4cbd3 43%, #d2d7de 47%,
+        #59616d 49%, #505966 66%, #818a96 100%);
+      -webkit-text-stroke: .8px rgb(61 69 80 / .74);
+      filter: drop-shadow(0 1px 0 rgb(255 255 255 / .92))
+        drop-shadow(0 3px 4px rgb(35 41 51 / .23));
+    }
+    .profile-card-name {
+      background-image: linear-gradient(180deg, #575e69, #626872 47%, #383e47 49%, #505863);
+      filter: drop-shadow(0 1px 0 rgb(255 255 255 / .88));
     }
   }
 }
