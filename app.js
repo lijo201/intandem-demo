@@ -42,6 +42,7 @@ let profile = "client";
 let accounts = [];
 let network = "";
 let busy = false;
+let pendingProfile;
 let bookingRecord;
 let channelRecord;
 let archivedChannel;
@@ -1189,6 +1190,43 @@ function selectProfile(role) {
   renderControls();
 }
 
+async function switchProfile(role) {
+  if (busy) return;
+  if (pendingProfile !== undefined) {
+    pendingProfile = role;
+    return;
+  }
+  if (role === profile) return;
+  const main = document.querySelector("#workspace > main");
+  if (reduceProfileMotion.matches || typeof main?.animate !== "function") {
+    selectProfile(role);
+    return;
+  }
+
+  const clear = { filter: "blur(0px)", opacity: 1 };
+  const blurred = { filter: "blur(8px)", opacity: .36 };
+  pendingProfile = role;
+  main.inert = true;
+  let outgoing;
+  let incoming;
+  let next;
+  try {
+    outgoing = main.animate([clear, blurred], { duration: 145, easing: "ease-in", fill: "forwards" });
+    await outgoing.finished.catch(() => {});
+    if (pendingProfile !== profile) selectProfile(pendingProfile);
+    incoming = main.animate([blurred, clear], { duration: 235, easing: "ease-out", fill: "both" });
+    outgoing.cancel();
+    await incoming.finished.catch(() => {});
+  } finally {
+    outgoing?.cancel();
+    incoming?.cancel();
+    main.inert = false;
+    next = pendingProfile;
+    pendingProfile = undefined;
+  }
+  if (next !== profile) await switchProfile(next);
+}
+
 async function enterWorkspace(button) {
   const screen = $("profile-screen");
   if (screen.dataset.entering === "true" || screen.hidden) return;
@@ -1327,10 +1365,10 @@ for (const form of document.querySelectorAll("[data-submit]")) {
     run(action);
   });
 }
-for (const button of profileButtons) {
-  button.addEventListener("click", () => selectProfile(button.dataset.role));
-}
 const reduceProfileMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+for (const button of profileButtons) {
+  button.addEventListener("click", () => switchProfile(button.dataset.role));
+}
 for (const button of document.querySelectorAll("[data-entry-profile]")) {
   const card = button.querySelector(".profile-card");
   function tiltProfile(event) {

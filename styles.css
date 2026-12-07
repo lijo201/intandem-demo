@@ -270,31 +270,7 @@ button:disabled, button.primary:disabled {
   font-weight: 710;
   overflow-wrap: anywhere;
 }
-@media (forced-colors: none) {
-  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
-    #hero-profile-name, .profile-card-name {
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-    #hero-profile-name {
-      width: fit-content;
-      max-width: 100%;
-      background-image: linear-gradient(187deg,
-        #919193 0%, #c8c8cb 23%, #fdfdfd 39%, #ededee 43%,
-        #89898c 44%, #555558 62%, #747477 73%, #bfc0c2 87%, #f5f5f5 100%);
-      -webkit-text-stroke: 1px rgb(57 57 60 / .8);
-      filter: drop-shadow(0 1px 0 rgb(255 255 255 / .95))
-        drop-shadow(0 3px 3px rgb(35 35 38 / .25))
-        drop-shadow(0 6px 9px rgb(35 35 38 / .12));
-    }
-    .profile-card-name {
-      background-image: linear-gradient(187deg,
-        #56565b, #66666a 43%, #39393d 44%, #505055 74%, #636368);
-      filter: drop-shadow(0 1px 0 rgb(255 255 255 / .88));
-    }
-  }
-}
+#hero-profile-name, .profile-card-name { color: var(--brand-red); }
 .hero-account { text-align: right; }
 .balance-value strong { font-variant-numeric: tabular-nums; }
 .balance-value > span { display: block; margin-top: 10px; color: var(--muted); font-size: .86rem; }
@@ -893,7 +869,8 @@ body:has(.profile-screen:not([hidden])) { overflow: hidden; }
   border-radius: inherit;
   pointer-events: none;
 }
-.profile-option:is(:hover, :focus-visible):not(:disabled) .profile-card { background: var(--surface); }
+.profile-card-name { font-size: 1.1875rem; font-weight: 700; }
+.profile-option:is(:hover, :focus-visible):not(:disabled) .profile-card { background: #f8f5f4; }
 @media (prefers-reduced-motion: no-preference) {
   .profile-card {
     transition: transform .3s cubic-bezier(.22, 1, .36, 1), box-shadow .24s ease, background-color .2s ease;
