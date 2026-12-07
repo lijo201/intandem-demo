@@ -270,7 +270,7 @@ button:disabled, button.primary:disabled {
   font-weight: 710;
   overflow-wrap: anywhere;
 }
-#hero-profile-name, .profile-card-name { color: var(--brand-red); }
+#hero-profile-name { color: var(--brand-red); }
 .hero-account { text-align: right; }
 .balance-value strong { font-variant-numeric: tabular-nums; }
 .balance-value > span { display: block; margin-top: 10px; color: var(--muted); font-size: .86rem; }
@@ -869,7 +869,7 @@ body:has(.profile-screen:not([hidden])) { overflow: hidden; }
   border-radius: inherit;
   pointer-events: none;
 }
-.profile-card-name { font-size: 1.1875rem; font-weight: 700; }
+.profile-card-name { color: #000; font-size: 1.1875rem; font-weight: 700; }
 .profile-option:is(:hover, :focus-visible):not(:disabled) .profile-card { background: #f8f5f4; }
 @media (prefers-reduced-motion: no-preference) {
   .profile-card {
