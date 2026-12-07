@@ -658,14 +658,17 @@ body[data-role="freelancer"] [data-wallet-role="freelancer"] .wallet-amount { co
 .notice-toast {
   position: fixed;
   z-index: 6;
-  inset-inline: 16px;
-  bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  inset: auto 16px max(24px, calc(env(safe-area-inset-bottom, 0px) + 12px));
   width: max-content;
   max-width: min(36rem, calc(100% - 32px));
-  margin-inline: auto;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
   pointer-events: none;
 }
-#workspace:has(#wallet-setup[open]) > .notice-toast { visibility: hidden; }
+.notice-toast::backdrop { pointer-events: none; }
 .notice-toast > span {
   display: block;
   padding: 11px 17px;
@@ -680,21 +683,6 @@ body[data-role="freelancer"] [data-wallet-role="freelancer"] .wallet-amount { co
   overflow-wrap: anywhere;
 }
 .notice-toast > [data-tone="error"] { color: #752f36; }
-@media (prefers-reduced-motion: no-preference) {
-  .notice-toast > span:not([hidden]) {
-    animation: notice-rise 500ms ease-out both, notice-fade 240ms ease-out both;
-  }
-}
-@keyframes notice-rise {
-  from { transform: translateY(32px); }
-  58% { transform: translateY(-4px); animation-timing-function: ease-in-out; }
-  80% { transform: translateY(1px); animation-timing-function: ease-in-out; }
-  to { transform: translateY(0); }
-}
-@keyframes notice-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
 @media (forced-colors: active) {
   .notice-toast > span { color: CanvasText; background: Canvas; border-color: CanvasText; }
 }
@@ -765,7 +753,6 @@ body:has(.settings-dialog[open]) { overflow: hidden; }
 @media (forced-colors: active) {
   .setup-fields input { border: 1px solid ButtonText; }
 }
-#setup-notice { margin: 12px 0 0; }
 @media (prefers-reduced-motion: no-preference) {
   .settings-dialog[open] { animation: settings-enter .2s ease-out both; }
 }

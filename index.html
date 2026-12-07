@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=9611f2f245cd">
-  <script type="module" src="./app.js?v=28363c1668bc"></script>
+  <link rel="stylesheet" href="./styles.css?v=5c149d0f77ad">
+  <script type="module" src="./app.js?v=20b848975342"></script>
 </head>
 <body>
   <section class="profile-screen" id="profile-screen" aria-labelledby="profile-screen-title">
@@ -281,7 +281,6 @@
         <footer class="workspace-footer">InTandem · Anvil · Demo</footer>
       </div>
     </main>
-    <div class="notice-toast" role="status"><span id="notice" hidden></span></div>
     <dialog class="settings-dialog" id="wallet-setup" aria-labelledby="setup-title">
       <header class="dialog-heading">
         <div>
@@ -330,7 +329,6 @@
           <button type="button" data-action="sendEth">Send 0.01 test ETH</button>
         </div>
       </div>
-      <p id="setup-notice" class="notice" role="status" aria-live="polite" hidden></p>
     </dialog>
     <dialog id="channel-archive-dialog" class="settlement-dialog channel-archive-dialog" aria-labelledby="archive-channel-title" aria-describedby="archive-channel-detail">
       <header class="dialog-heading">
@@ -400,5 +398,6 @@
       </form>
     </dialog>
   </div>
+  <div id="notice-toast" class="notice-toast" popover="manual" role="status" hidden><span id="notice"></span></div>
 </body>
 </html>

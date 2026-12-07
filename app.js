@@ -30,6 +30,10 @@ const actionButtons = Object.fromEntries(Array.from(document.querySelectorAll("[
   (button) => [button.dataset.action, button]));
 const profileButtons = document.querySelectorAll(".profile");
 const walletSetup = $("wallet-setup");
+const noticeToast = $("notice-toast");
+const noticeText = $("notice");
+const noticeMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const openDialogs = [];
 const settingsTrigger = $("settings-trigger");
 const channelNameTrigger = $("channel-name-trigger");
 const channelNameDialog = $("channel-name-dialog");
@@ -43,6 +47,7 @@ let accounts = [];
 let network = "";
 let busy = false;
 let noticeTimer;
+let noticeAnimation;
 let pendingProfile;
 let bookingRecord;
 let channelRecord;
@@ -77,17 +82,82 @@ function setNotice(element, message, tone = "") {
   element.hidden = !message;
 }
 
+function placeNotice() {
+  // A popover enters the top layer without taking focus from its modal dialog.
+  const host = openDialogs.findLast((dialog) => dialog.open) ?? document.body;
+  if (noticeToast.parentElement === host) return;
+  if (!noticeToast.hidden) noticeToast.hidePopover?.();
+  host.append(noticeToast);
+  if (!noticeToast.hidden) noticeToast.showPopover?.();
+}
+
+function showDialog(dialog) {
+  dialog.showModal();
+  openDialogs.push(dialog);
+  placeNotice();
+  dialog.addEventListener("close", () => {
+    openDialogs.splice(openDialogs.indexOf(dialog), 1);
+    placeNotice();
+  }, { once: true });
+}
+
+function hideNotice() {
+  noticeToast.hidePopover?.();
+  noticeToast.hidden = true;
+  noticeText.textContent = "";
+  noticeAnimation?.cancel();
+  noticeAnimation = undefined;
+}
+
+function dismissNotice() {
+  if (noticeToast.hidden) return;
+  if (noticeMotion.matches) {
+    hideNotice();
+    return;
+  }
+
+  const { opacity, transform } = window.getComputedStyle(noticeText);
+  noticeAnimation?.cancel();
+  const exit = noticeText.animate([
+    { opacity: Number(opacity), transform },
+    { opacity: 0, transform: "translateY(24px)" }
+  ], { duration: 230, easing: "ease-in", fill: "forwards" });
+  noticeAnimation = exit;
+  exit.onfinish = () => {
+    if (noticeAnimation === exit) hideNotice();
+  };
+}
+
 function notice(message, tone = "") {
   window.clearTimeout(noticeTimer);
-  setNotice($("notice"), message, tone);
-  if (walletSetup.open || !message) setNotice($("setup-notice"), message, tone);
-  if (message) noticeTimer = window.setTimeout(() => notice(""), 10_000);
+  if (!message) {
+    dismissNotice();
+    return;
+  }
+
+  noticeAnimation?.cancel();
+  placeNotice();
+  if (noticeToast.hidden) {
+    noticeToast.hidden = false;
+    noticeToast.showPopover?.();
+  }
+  noticeText.dataset.tone = tone;
+  noticeText.textContent = message;
+  if (!noticeMotion.matches) {
+    noticeAnimation = noticeText.animate([
+      { opacity: 0, transform: "translateY(32px)", easing: "ease-out" },
+      { offset: .48, opacity: 1, transform: "translateY(1px)" },
+      { offset: .60, opacity: 1, transform: "translateY(-4px)", easing: "ease-in-out" },
+      { offset: .81, opacity: 1, transform: "translateY(1px)", easing: "ease-in-out" },
+      { opacity: 1, transform: "translateY(0)" }
+    ], { duration: 500 });
+  }
+  noticeTimer = window.setTimeout(dismissNotice, 10_000);
 }
 
 function showWalletSetup() {
   if (busy || walletSetup.open) return;
-  setNotice($("setup-notice"), "");
-  walletSetup.showModal();
+  showDialog(walletSetup);
 }
 
 function addActivity(title, detail, badge, receipt) {
@@ -527,7 +597,7 @@ async function loadChannel(id = currentChannel(), previewArchive = false) {
     if (previewArchive) {
       archivedChannel = record;
       renderArchivedChannel();
-      channelArchiveDialog.showModal();
+      showDialog(channelArchiveDialog);
     }
   }
   return record;
@@ -743,7 +813,7 @@ function showChannelNameDialog(record) {
   channelBeingNamed = record;
   $("channel-name-edit").value = channelName(record);
   setNotice($("channel-name-error"), "");
-  channelNameDialog.showModal();
+  showDialog(channelNameDialog);
 }
 
 function channelWork(saved, record) {
@@ -895,7 +965,7 @@ function confirmSettlement() {
     }
     run("settle");
   }, { once: true });
-  dialog.showModal();
+  showDialog(dialog);
 }
 
 async function refundChannel() {
