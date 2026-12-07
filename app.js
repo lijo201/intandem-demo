@@ -42,6 +42,7 @@ let profile = "client";
 let accounts = [];
 let network = "";
 let busy = false;
+let noticeTimer;
 let pendingProfile;
 let bookingRecord;
 let channelRecord;
@@ -77,8 +78,10 @@ function setNotice(element, message, tone = "") {
 }
 
 function notice(message, tone = "") {
+  window.clearTimeout(noticeTimer);
   setNotice($("notice"), message, tone);
-  if (walletSetup.open) setNotice($("setup-notice"), message, tone);
+  if (walletSetup.open || !message) setNotice($("setup-notice"), message, tone);
+  if (message) noticeTimer = window.setTimeout(() => notice(""), 10_000);
 }
 
 function showWalletSetup() {

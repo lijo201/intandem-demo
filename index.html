@@ -6,8 +6,8 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=16db4e2e0e45">
-  <script type="module" src="./app.js?v=854e8c71f53c"></script>
+  <link rel="stylesheet" href="./styles.css?v=088c99065f87">
+  <script type="module" src="./app.js?v=28363c1668bc"></script>
 </head>
 <body>
   <section class="profile-screen" id="profile-screen" aria-labelledby="profile-screen-title">
@@ -68,7 +68,6 @@
       </section>
 
       <div class="workspace-body">
-        <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
         <div class="payment-navigation">
           <div class="tabs sliding-selection" role="tablist" aria-label="Payment type">
             <button class="tab" type="button" role="tab" id="booking-tab" aria-selected="true" aria-controls="booking-panel">Single payment</button>
@@ -282,6 +281,7 @@
         <footer class="workspace-footer">InTandem · Anvil · Demo</footer>
       </div>
     </main>
+    <div class="notice-toast" role="status"><span id="notice" hidden></span></div>
     <dialog class="settings-dialog" id="wallet-setup" aria-labelledby="setup-title">
       <header class="dialog-heading">
         <div>
