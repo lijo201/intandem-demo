@@ -277,10 +277,19 @@ button:disabled, button.primary:disabled {
 
 .dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, .43fr);
-  gap: clamp(22px, 4vw, 48px);
+  grid-template-columns: minmax(0, 1fr) 1px minmax(250px, .43fr);
+  grid-template-areas: "workbench divider activity";
+  gap: clamp(22px, 4vw, 48px) clamp(11px, 2vw, 24px);
   align-items: start;
 }
+.dashboard::before {
+  content: "";
+  grid-area: divider;
+  align-self: stretch;
+  background: var(--line);
+}
+.workbench { grid-area: workbench; }
+.activity { grid-area: activity; }
 .workbench, .activity { min-width: 0; }
 .payment-navigation { margin-bottom: 18px; }
 .tabs {
@@ -766,7 +775,11 @@ body:has(.settings-dialog[open]) { overflow: hidden; }
 
 @media (max-width: 860px) {
   #workspace { --layout-gutter: 19px; }
-  .dashboard { grid-template-columns: minmax(0, 1fr); }
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "workbench" "activity";
+  }
+  .dashboard::before { display: none; }
 }
 
 @media (max-width: 760px) {
