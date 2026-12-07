@@ -203,7 +203,7 @@ button:disabled, button.primary:disabled {
   position: absolute;
   z-index: -1;
   inset: 0 0 auto;
-  height: clamp(245px, 31vw, 420px);
+  height: clamp(205px, 26vw, 350px);
   pointer-events: none;
   -webkit-mask-image: linear-gradient(#000, transparent 95%);
   mask-image: linear-gradient(#000, transparent 95%);
@@ -227,8 +227,8 @@ button:disabled, button.primary:disabled {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: clamp(20px, 4vw, 48px);
-  padding-block-start: clamp(35px, 5vw, 68px);
+  gap: clamp(16px, 3.2vw, 40px);
+  padding-block-start: clamp(28px, 4vw, 54px);
 }
 .workspace-body {
   --surface: #f4f1f0;
@@ -240,7 +240,7 @@ button:disabled, button.primary:disabled {
   width: var(--workspace-width);
   min-height: 640px;
   min-height: clamp(640px, 78svh, 860px);
-  margin: clamp(32px, calc(3vw + 8px), 46px) auto 0;
+  margin: clamp(26px, calc(2.5vw + 4px), 36px) auto 0;
   padding: clamp(26px, 4.5vw, 54px) var(--workspace-inset) clamp(18px, 2.6vw, 30px);
   border-radius: clamp(32px, 4.3vw, 50px);
   background: var(--paper);
@@ -256,23 +256,23 @@ button:disabled, button.primary:disabled {
 }
 .hero-label {
   display: block;
-  margin-bottom: clamp(12px, 1.5vw, 18px);
+  margin-bottom: clamp(9px, 1.1vw, 14px);
   color: var(--strong);
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-size: clamp(1.1875rem, 1.7vw, 1.3125rem);
   font-weight: 700;
   line-height: 1.25;
 }
 .hero h1 .hero-label, #hero-profile-name { color: var(--brand-red); }
 .hero-display {
   display: block;
-  font-size: clamp(3.35rem, 9vw, 6rem);
+  font-size: clamp(2.7rem, 7.2vw, 4.75rem);
   line-height: .98;
   font-weight: 710;
   overflow-wrap: anywhere;
 }
 .hero-account { text-align: right; }
 .balance-value strong { font-variant-numeric: tabular-nums; }
-.balance-value > span { display: block; margin-top: 10px; color: var(--muted); font-size: .86rem; }
+.balance-value > span { display: block; margin-top: 8px; color: var(--muted); font-size: .82rem; }
 
 .dashboard {
   display: grid;
