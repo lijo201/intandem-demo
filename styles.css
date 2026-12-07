@@ -262,7 +262,7 @@ button:disabled, button.primary:disabled {
   font-weight: 700;
   line-height: 1.25;
 }
-.hero h1 .hero-label { color: #d02c35; }
+.hero h1 .hero-label, #hero-profile-name { color: var(--brand-red); }
 .hero-display {
   display: block;
   font-size: clamp(3.35rem, 9vw, 6rem);
@@ -270,7 +270,6 @@ button:disabled, button.primary:disabled {
   font-weight: 710;
   overflow-wrap: anywhere;
 }
-#hero-profile-name { color: var(--brand-red); }
 .hero-account { text-align: right; }
 .balance-value strong { font-variant-numeric: tabular-nums; }
 .balance-value > span { display: block; margin-top: 10px; color: var(--muted); font-size: .86rem; }
