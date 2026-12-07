@@ -704,7 +704,7 @@ body:has(.settings-dialog[open]) { overflow: hidden; }
   font-weight: 450;
   line-height: 1;
 }
-#setup-status, #setup-description {
+#setup-status {
   color: var(--muted);
   font-size: .875rem;
 }

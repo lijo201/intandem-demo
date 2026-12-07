@@ -6,7 +6,7 @@
   <meta name="description" content="Switch between Client and Freelancer to demo InTandem bookings and payments on Anvil.">
   <title>InTandem | Payments Demo</title>
   <link rel="icon" href="./assets/intandem-mark.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=f902e76fe683">
+  <link rel="stylesheet" href="./styles.css?v=16db4e2e0e45">
   <script type="module" src="./app.js?v=b77d6b6454d0"></script>
 </head>
 <body>
@@ -165,7 +165,6 @@
                   <details class="payment-tool" id="channel-create" data-profile="client" open>
                     <summary>New payment channel</summary>
                     <form id="open-channel-form" class="tool-body" data-submit="openChannel">
-                      <p>Set a spending limit for multiple payments. Settle the signed total once.</p>
                       <div class="fields">
                         <label class="channel-name-field">Channel name (optional)<input id="new-channel-name" maxlength="60" placeholder="e.g. Website redesign"></label>
                         <label>Deposit (mUSDC)<input id="channel-deposit" inputmode="decimal" value="100" required></label>
@@ -283,7 +282,7 @@
         <footer class="workspace-footer">InTandem · Anvil · Demo</footer>
       </div>
     </main>
-    <dialog class="settings-dialog" id="wallet-setup" aria-labelledby="setup-title" aria-describedby="setup-description">
+    <dialog class="settings-dialog" id="wallet-setup" aria-labelledby="setup-title">
       <header class="dialog-heading">
         <div>
           <h2 id="setup-title">Wallet and contract setup</h2>
@@ -317,7 +316,6 @@
         <p class="detail" id="wallet-hint">Connect both demo accounts in MetaMask.</p>
       </section>
       <div class="settings-contracts">
-        <p id="setup-description">Deploy with the Client wallet or enter existing Anvil addresses.</p>
         <div class="fields setup-fields">
           <label>Client wallet<input id="client" autocomplete="off" spellcheck="false"></label>
           <label>Freelancer wallet<input id="freelancer" autocomplete="off" spellcheck="false"></label>
